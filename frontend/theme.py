@@ -77,19 +77,23 @@ def get_theme_palette(theme_name: str = None) -> Dict[str, str]:
 
 def get_brand_logo_html(size_rem: float = 1.4, show_tagline: bool = False) -> str:
     """Generate high-end SaaS logo treatment with emerald 'FreshCheck' and gradient 'AI'."""
-    logo = f"""
-    <div style="display: flex; align-items: center; gap: 0.6rem; user-select: none;">
-        <span style="font-size: {size_rem * 1.3}rem; line-height: 1;">🥗</span>
-        <div style="display: flex; flex-direction: column;">
-            <div style="font-size: {size_rem}rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1;">
-                <span style="color: #10B981;">FreshCheck</span>
-                <span style="background: linear-gradient(135deg, #6366F1 0%, #38BDF8 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-left: 0.2rem; font-weight: 900;">AI</span>
-            </div>
-            {"<span style='font-size: 0.72rem; color: #94A3B8; font-weight: 500; margin-top: 2px;'>Smart Food Freshness Platform</span>" if show_tagline else ""}
-        </div>
-    </div>
-    """
-    return logo
+    tagline_html = (
+        "<div style='font-size: 0.72rem; color: #94A3B8; font-weight: 500; margin-top: 2px;'>Smart Food Freshness Platform</div>"
+        if show_tagline
+        else ""
+    )
+    return (
+        f'<div style="display: flex; align-items: center; gap: 0.6rem; user-select: none;">'
+        f'<span style="font-size: {size_rem * 1.3}rem; line-height: 1;">🥗</span>'
+        f'<div style="display: flex; flex-direction: column;">'
+        f'<div style="font-size: {size_rem}rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1;">'
+        f'<span style="color: #10B981;">FreshCheck</span>'
+        f'<span style="background: linear-gradient(135deg, #6366F1 0%, #38BDF8 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-left: 0.2rem; font-weight: 900;">AI</span>'
+        f'</div>'
+        f'{tagline_html}'
+        f'</div>'
+        f'</div>'
+    )
 
 
 def get_theme_css(theme_name: str = None) -> str:

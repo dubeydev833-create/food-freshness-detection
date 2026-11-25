@@ -462,7 +462,7 @@ class MockFreshCheckClient(FreshCheckAPIClient):
             },
             {
                 "id": "scan_005",
-                "timestamp": "2026-11-25T11:10:00Z",
+                "timestamp": "2026-11-25T11:00:00Z",
                 "category": "Fruits",
                 "predicted_class": "Spoiled",
                 "confidence": 0.8840,

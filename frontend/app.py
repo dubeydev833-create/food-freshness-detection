@@ -109,11 +109,7 @@ def main() -> None:
     # Sidebar Navigation & Status
     with st.sidebar:
         st.markdown(
-            f"""
-            <div style="margin-bottom: 1.2rem;">
-                {get_brand_logo_html(size_rem=1.25, show_tagline=True)}
-            </div>
-            """,
+            f'<div style="margin-bottom: 1.2rem;">{get_brand_logo_html(size_rem=1.25, show_tagline=True)}</div>',
             unsafe_allow_html=True,
         )
 
