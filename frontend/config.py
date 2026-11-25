@@ -48,20 +48,42 @@ API_AUTH_ME = "/auth/me"
 API_AUTH_LOGOUT = "/auth/logout"
 API_AUTH_FORGOT_PASSWORD = "/auth/forgot-password"
 
-# Food Categories
+# Food Categories (Restricted exclusively to Produce)
 SUPPORTED_CATEGORIES: List[str] = [
     "Fruits",
     "Vegetables",
-    "Meat",
-    "Dairy",
 ]
 
+# Display Icons for Supported & Legacy Historical Categories
 CATEGORY_ICONS: Dict[str, str] = {
     "Fruits": "🍎",
     "Vegetables": "🥦",
-    "Meat": "🥩",
-    "Dairy": "🧀",
+    "Meat": "🥩",       # Legacy record support
+    "Dairy": "🧀",      # Legacy record support
 }
+
+# Supported Produce Items (Reference for UI guides & taxonomy)
+SUPPORTED_PRODUCE_ITEMS: Dict[str, List[str]] = {
+    "Fruits": [
+        "Apple",
+        "Banana",
+        "Mango",
+        "Orange",
+        "Other supported fruits",
+    ],
+    "Vegetables": [
+        "Tomato",
+        "Potato",
+        "Onion",
+        "Cucumber",
+        "Other supported vegetables",
+    ],
+}
+
+
+def is_supported_category(category: str) -> bool:
+    """Check if a category is currently supported by FreshCheck AI."""
+    return category in SUPPORTED_CATEGORIES
 
 # Freshness Classes (Strict Order)
 FRESHNESS_CLASSES: Tuple[str, str, str] = ("Fresh", "Moderate", "Spoiled")
@@ -147,6 +169,8 @@ __all__ = [
     "API_AUTH_LOGOUT",
     "API_AUTH_FORGOT_PASSWORD",
     "SUPPORTED_CATEGORIES",
+    "SUPPORTED_PRODUCE_ITEMS",
+    "is_supported_category",
     "CATEGORY_ICONS",
     "FRESHNESS_CLASSES",
     "CLASS_COLORS",

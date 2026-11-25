@@ -89,7 +89,7 @@ The frontend communicates with the FastAPI backend via standard REST endpoints:
 - **Endpoint**: `POST /predict`
 - **Request Type**: `multipart/form-data`
   - `file`: Raw image bytes (`.jpg`, `.png`, `.webp`)
-  - `category`: `"Fruits"` | `"Vegetables"` | `"Meat"` | `"Dairy"`
+  - `category`: `"Fruits"` | `"Vegetables"` (Meat & Dairy removed to focus model accuracy on produce)
   - `temperature_celsius`: Optional float (e.g., `4.0`)
   - `storage_condition`: Optional string (`"Refrigerated"`, `"Room Temperature"`, etc.)
   - `storage_duration_days`: Optional float

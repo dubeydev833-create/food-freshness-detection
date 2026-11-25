@@ -117,6 +117,10 @@ def render_history_view(
     table_rows = []
     for item in filtered:
         cat = item.get("category", "General")
+        is_legacy = cat not in SUPPORTED_CATEGORIES
+        cat_label = f"{cat} (Legacy)" if is_legacy else cat
+        cat_icon = CATEGORY_ICONS.get(cat, "📦" if is_legacy else "🥗")
+
         p_class = item.get("predicted_class", "Unknown")
         conf = item.get("confidence", 0.0)
         conf_str = f"{conf * 100:.1f}%" if conf <= 1.0 else f"{conf:.1f}%"
@@ -131,7 +135,7 @@ def render_history_view(
         table_rows.append({
             "Scan ID": item.get("id", "N/A"),
             "Timestamp": item.get("timestamp", "-"),
-            "Category": f"{CATEGORY_ICONS.get(cat, '🥗')} {cat}",
+            "Category": f"{cat_icon} {cat_label}",
             "Class": f"{CLASS_ICONS.get(p_class, '•')} {p_class}",
             "Confidence": conf_str,
             "Temp": temp_str,

@@ -11,7 +11,7 @@ import streamlit as st
 from frontend.auth_utils import get_current_user, is_authenticated
 from frontend.components.metrics_cards import render_metrics_row
 from frontend.components.modals import render_empty_state
-from frontend.config import CATEGORY_ICONS, CLASS_COLORS, CLASS_ICONS
+from frontend.config import CATEGORY_ICONS, CLASS_COLORS, CLASS_ICONS, SUPPORTED_CATEGORIES
 
 
 def render_dashboard_view(
@@ -27,14 +27,14 @@ def render_dashboard_view(
         user_display_name = current_user.get("name", "User")
         welcome_title = f"Welcome back, {user_display_name}! 👋"
         welcome_desc = (
-            "Ready to assess food freshness? Upload or photograph any produce, meat, or dairy sample "
+            "Ready to assess produce freshness? Upload or photograph any fruit or vegetable sample "
             "to receive instant computer vision classifications, probability distributions, and storage advice."
         )
     else:
         welcome_title = "Welcome to FreshCheck AI 👋"
         welcome_desc = (
-            "Next-generation food freshness intelligence powered by computer vision. "
-            "Evaluate visual spoilage tiers across fruits, vegetables, meat, and dairy products to minimize household and retail waste."
+            "Next-generation produce freshness intelligence powered by computer vision. "
+            "Evaluate visual spoilage tiers across fruits and vegetables to minimize household and retail waste."
         )
 
     st.markdown(
@@ -77,18 +77,31 @@ def render_dashboard_view(
 
     st.markdown("<div style='height: 1.5rem;'></div>", unsafe_allow_html=True)
 
-    # D. Food Category Cards
+    # D. Supported Food Categories Cards (Focused strictly on Fruits and Vegetables)
     st.markdown("<h4 style='font-weight: 800; margin-bottom: 0.8rem;'>Supported Food Categories</h4>", unsafe_allow_html=True)
-    cat_col1, cat_col2, cat_col3, cat_col4 = st.columns(4)
+    cat_col1, cat_col2 = st.columns(2, gap="large")
 
     with cat_col1:
         st.markdown(
             """
-            <div class="fc-cat-card">
-                <div style="font-size: 2rem;">🍎</div>
-                <div class="fc-cat-title">Fruits</div>
-                <div class="fc-cat-desc">
-                    Evaluates peel surface integrity, moisture retention, bruising, fungal mold spots, and ripening stages.
+            <div class="fc-cat-card" style="padding: 1.5rem; height: 100%; border-top: 4px solid #10B981;">
+                <div style="display: flex; align-items: center; gap: 0.8rem; margin-bottom: 0.75rem;">
+                    <span style="font-size: 2.4rem;">🍎</span>
+                    <div>
+                        <h3 style="margin: 0; font-size: 1.4rem; font-weight: 800; color: var(--fc-text-primary);">Fruits</h3>
+                        <span style="font-size: 0.82rem; color: #10B981; font-weight: 600;">Core Produce Classifier</span>
+                    </div>
+                </div>
+                <p style="font-size: 0.92rem; color: var(--fc-text-body); line-height: 1.5; margin-bottom: 1rem;">
+                    Analyzes peel surface integrity, epidermal moisture retention, ripening discoloration, bruising, and fungal mold spots.
+                </p>
+                <div style="font-size: 0.82rem; font-weight: 700; color: var(--fc-text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.4rem;">Supported Fruit Varieties:</div>
+                <div style="display: flex; flex-wrap: wrap; gap: 0.4rem;">
+                    <span style="background: var(--fc-bg-subtle, #1E293B); padding: 0.3rem 0.65rem; border-radius: 6px; font-size: 0.82rem; border: 1px solid var(--fc-border); font-weight: 600;">🍎 Apple</span>
+                    <span style="background: var(--fc-bg-subtle, #1E293B); padding: 0.3rem 0.65rem; border-radius: 6px; font-size: 0.82rem; border: 1px solid var(--fc-border); font-weight: 600;">🍌 Banana</span>
+                    <span style="background: var(--fc-bg-subtle, #1E293B); padding: 0.3rem 0.65rem; border-radius: 6px; font-size: 0.82rem; border: 1px solid var(--fc-border); font-weight: 600;">🥭 Mango</span>
+                    <span style="background: var(--fc-bg-subtle, #1E293B); padding: 0.3rem 0.65rem; border-radius: 6px; font-size: 0.82rem; border: 1px solid var(--fc-border); font-weight: 600;">🍊 Orange</span>
+                    <span style="background: var(--fc-bg-subtle, #1E293B); padding: 0.3rem 0.65rem; border-radius: 6px; font-size: 0.82rem; border: 1px solid var(--fc-border); font-weight: 600; color: #10B981;">+ Other supported fruits</span>
                 </div>
             </div>
             """,
@@ -98,39 +111,24 @@ def render_dashboard_view(
     with cat_col2:
         st.markdown(
             """
-            <div class="fc-cat-card">
-                <div style="font-size: 2rem;">🥦</div>
-                <div class="fc-cat-title">Vegetables</div>
-                <div class="fc-cat-desc">
-                    Monitors leaf turgor, wilting, chlorophyll discoloration, dehydration, and bacterial rot symptoms.
+            <div class="fc-cat-card" style="padding: 1.5rem; height: 100%; border-top: 4px solid #059669;">
+                <div style="display: flex; align-items: center; gap: 0.8rem; margin-bottom: 0.75rem;">
+                    <span style="font-size: 2.4rem;">🥦</span>
+                    <div>
+                        <h3 style="margin: 0; font-size: 1.4rem; font-weight: 800; color: var(--fc-text-primary);">Vegetables</h3>
+                        <span style="font-size: 0.82rem; color: #059669; font-weight: 600;">Core Produce Classifier</span>
+                    </div>
                 </div>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-
-    with cat_col3:
-        st.markdown(
-            """
-            <div class="fc-cat-card">
-                <div style="font-size: 2rem;">🥩</div>
-                <div class="fc-cat-title">Meat Products</div>
-                <div class="fc-cat-desc">
-                    Analyzes color changes, metmyoglobin browning, surface putrefaction, and cold-chain deviation indicators.
-                </div>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-
-    with cat_col4:
-        st.markdown(
-            """
-            <div class="fc-cat-card">
-                <div style="font-size: 2rem;">🧀</div>
-                <div class="fc-cat-title">Dairy & Cheeses</div>
-                <div class="fc-cat-desc">
-                    Assesses surface curdling, phase separation, fungal hyphae colony formation, and milk souring signs.
+                <p style="font-size: 0.92rem; color: var(--fc-text-body); line-height: 1.5; margin-bottom: 1rem;">
+                    Monitors leaf cellular turgor, wilting progression, chlorophyll degradation, dehydration, and bacterial soft rot symptoms.
+                </p>
+                <div style="font-size: 0.82rem; font-weight: 700; color: var(--fc-text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.4rem;">Supported Vegetable Varieties:</div>
+                <div style="display: flex; flex-wrap: wrap; gap: 0.4rem;">
+                    <span style="background: var(--fc-bg-subtle, #1E293B); padding: 0.3rem 0.65rem; border-radius: 6px; font-size: 0.82rem; border: 1px solid var(--fc-border); font-weight: 600;">🍅 Tomato</span>
+                    <span style="background: var(--fc-bg-subtle, #1E293B); padding: 0.3rem 0.65rem; border-radius: 6px; font-size: 0.82rem; border: 1px solid var(--fc-border); font-weight: 600;">🥔 Potato</span>
+                    <span style="background: var(--fc-bg-subtle, #1E293B); padding: 0.3rem 0.65rem; border-radius: 6px; font-size: 0.82rem; border: 1px solid var(--fc-border); font-weight: 600;">🧅 Onion</span>
+                    <span style="background: var(--fc-bg-subtle, #1E293B); padding: 0.3rem 0.65rem; border-radius: 6px; font-size: 0.82rem; border: 1px solid var(--fc-border); font-weight: 600;">🥒 Cucumber</span>
+                    <span style="background: var(--fc-bg-subtle, #1E293B); padding: 0.3rem 0.65rem; border-radius: 6px; font-size: 0.82rem; border: 1px solid var(--fc-border); font-weight: 600; color: #059669;">+ Other supported vegetables</span>
                 </div>
             </div>
             """,
@@ -193,32 +191,31 @@ def render_dashboard_view(
 
     st.markdown("<div style='height: 1.5rem;'></div>", unsafe_allow_html=True)
 
-    # F. Food Storage & Spoilage Prevention Tips
-    with st.expander("💡 Essential Food Storage & Spoilage Prevention Tips", expanded=False):
+    # F. Produce Storage & Spoilage Prevention Tips
+    with st.expander("💡 Essential Produce Storage & Spoilage Prevention Tips", expanded=False):
         t_col1, t_col2 = st.columns(2)
         with t_col1:
             st.markdown(
                 """
-                **🌡️ Temperature Danger Zone Management**
-                - Bacteria multiply rapidly between 5°C and 60°C (41°F - 140°F).
-                - Always store perishable meats and dairy below 4°C (40°F).
-                - Cool cooked foods rapidly before placing in refrigeration.
-                
                 **🌬️ Ethylene Gas Isolation**
-                - High ethylene emitters (apples, bananas, avocados) accelerate ripening of nearby produce.
-                - Keep leafy greens, cucumbers, and berries separated from ethylene producers.
+                - High-ethylene emitters (apples, bananas, mangoes) accelerate the ripening and decay of nearby produce.
+                - Keep leafy greens, cucumbers, and sensitive vegetables physically separated from ethylene emitters.
+                
+                **💧 Humidity & Crisper Drawer Optimization**
+                - High humidity: Leafy greens, herbs, carrots, and broccoli thrive with crisper vents closed.
+                - Low humidity: Fruits and vegetables prone to decay (apples, citrus, onions) require open airflow.
                 """
             )
         with t_col2:
             st.markdown(
                 """
-                **💧 Humidity & Crisper Drawer Optimization**
-                - High humidity: Leafy greens, herbs, and broccoli require sealed crisper vents.
-                - Low humidity: Fruits and vegetables prone to rotting require open ventilation.
+                **🌡️ Chilling Injury Prevention**
+                - Tropical fruits (bananas, mangoes) and nightshades (tomatoes) suffer chilling injury if stored below 10°C.
+                - Store potatoes, onions, and garlic in a cool, dark, dry pantry with good ventilation — never in direct sealed plastic.
                 
-                **🥩 Cold Chain Integrity for Fresh Meat**
-                - Store poultry and ground meat on the lowest refrigerator shelf to prevent drip contamination.
-                - Cook or freeze fresh poultry within 1-2 days of purchase.
+                **🚿 Post-Harvest Moisture Control**
+                - Avoid washing fruits and vegetables until immediately before slicing or consumption.
+                - Moisture trapped on produce surfaces accelerates fungal hyphae and mold spore proliferation.
                 """
             )
 
@@ -244,7 +241,9 @@ def render_dashboard_view(
 
     for item in recent_items:
         category = item.get("category", "General")
-        cat_icon = CATEGORY_ICONS.get(category, "🥗")
+        is_legacy = category not in SUPPORTED_CATEGORIES
+        cat_display = f"{category} (Legacy)" if is_legacy else category
+        cat_icon = CATEGORY_ICONS.get(category, "📦" if is_legacy else "🥗")
         pred_class = item.get("predicted_class", "Unknown")
         confidence = item.get("confidence", 0.0)
         conf_pct = round(confidence * 100 if confidence <= 1.0 else confidence, 1)
@@ -271,7 +270,7 @@ def render_dashboard_view(
                     </div>
                     <div>
                         <div style="font-weight: 700; color: var(--fc-text-primary); font-size: 1rem;">
-                            {category}
+                            {cat_display}
                         </div>
                         <div style="font-size: 0.8rem; color: var(--fc-text-muted);">
                             {timestamp}{meta_display}

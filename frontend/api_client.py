@@ -27,6 +27,7 @@ from frontend.config import (
     API_PREDICT_ENDPOINT,
     DEFAULT_BACKEND_URL,
     REQUEST_TIMEOUT_SECONDS,
+    SUPPORTED_CATEGORIES,
 )
 
 logger = logging.getLogger("FreshCheckAI.FrontendAPI")
@@ -256,6 +257,11 @@ class FreshCheckAPIClient:
         Returns:
             Dict[str, Any]: Parsed backend prediction response conforming to contract.
         """
+        if category not in SUPPORTED_CATEGORIES:
+            raise ValueError(
+                f"Unsupported food category '{category}'. FreshCheck AI currently supports only: {SUPPORTED_CATEGORIES}"
+            )
+
         url = f"{self.base_url}{API_PREDICT_ENDPOINT}"
 
         mime_type, _ = mimetypes.guess_type(filename)
@@ -535,6 +541,11 @@ class MockFreshCheckClient(FreshCheckAPIClient):
         storage_duration_hours: Optional[float] = None,
         token: Optional[str] = None,
     ) -> Dict[str, Any]:
+        if category not in SUPPORTED_CATEGORIES:
+            raise ValueError(
+                f"Unsupported food category '{category}'. FreshCheck AI currently supports only: {SUPPORTED_CATEGORIES}"
+            )
+
         simulated_class = "Fresh"
         probs = {"Fresh": 0.9250, "Moderate": 0.0550, "Spoiled": 0.0200}
         record = {

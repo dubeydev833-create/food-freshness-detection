@@ -32,7 +32,7 @@ def render_analyzer_view(
         <div style="margin-bottom: 1.2rem;">
             <h2 style="font-weight: 800; margin-bottom: 0.2rem; color: var(--fc-text-primary);">🔬 Food Freshness Analyzer</h2>
             <p style="color: var(--fc-text-muted); font-size: 0.95rem; margin-top: 0;">
-                Capture or upload an image of your food item, calibrate optional storage telemetry, and receive real-time neural classification.
+                Capture or upload an image of your fruit or vegetable sample, calibrate optional storage telemetry, and receive real-time neural classification.
             </p>
         </div>
         """,
@@ -99,7 +99,7 @@ def render_analyzer_view(
             "Food Category *",
             options=category_options,
             format_func=lambda x: f"{CATEGORY_ICONS.get(x, '🥗')} {x}",
-            help="Select the general food type to calibrate freshness thresholds.",
+            help="Select produce category (Fruits or Vegetables) to calibrate freshness thresholds.",
         )
 
         st.markdown("<hr style='margin: 1rem 0; border: none; border-top: 1px solid var(--fc-border);'/>", unsafe_allow_html=True)
@@ -168,6 +168,14 @@ def render_analyzer_view(
     if analyze_clicked and not is_busy:
         if image_bytes is None or pil_image is None:
             st.warning("⚠️ Please provide an image before submitting.")
+            return
+
+        # Frontend validation: restrict exclusively to supported produce categories
+        if selected_category not in SUPPORTED_CATEGORIES:
+            st.error(
+                f"❌ Unsupported category '{selected_category}'. "
+                f"FreshCheck AI currently supports only: {', '.join(SUPPORTED_CATEGORIES)}."
+            )
             return
 
         st.session_state["is_analyzing"] = True

@@ -1,6 +1,6 @@
 # FreshCheck AI — Smart Food Freshness Detection System
 
-FreshCheck AI is a four-member college mini-project that leverages deep learning and computer vision to evaluate the freshness of food items (Fruits, Vegetables, Meat, and Dairy) into three distinct quality levels: **Fresh**, **Moderate**, and **Spoiled**.
+FreshCheck AI is a four-member college mini-project that leverages deep learning and computer vision to evaluate the freshness of food items (Fruits and Vegetables) into three distinct quality levels: **Fresh**, **Moderate**, and **Spoiled**.
 
 ---
 

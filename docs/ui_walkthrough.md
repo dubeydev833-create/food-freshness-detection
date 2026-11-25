@@ -41,7 +41,7 @@ FreshCheck AI is engineered to look and feel like a modern, enterprise-grade AI 
 - **Personalized Header**: Dynamic greeting tailored to the authenticated user.
 - **Top SaaS Navigation Bar**: Brand logo, navigation tabs (`Home`, `Analyzer`, `Analytics`), one-click Dark/Light mode theme toggle (`☀️ Light` / `🌙 Dark`), and User Profile / Sign In button.
 - **Inventory Metrics Cards**: Real-time KPI cards for Total Scans, Fresh Items, Moderate Items, and Spoiled Items computed from live backend history.
-- **Category Explorer**: 4 quick-inspection cards for Fruits, Vegetables, Meat, and Dairy.
+- **Category Explorer**: 2 prominent inspection cards for **Fruits** (Apple, Banana, Mango, Orange, etc.) and **Vegetables** (Tomato, Potato, Onion, Cucumber, etc.).
 - **3-Step "How It Works" Guide**: High-level visual explanation of Image Capture $\to$ Neural Inference $\to$ Cold Chain Guidance.
 - **Food Quality Standards Accordion**: Storage best practices and cold chain safety guidelines.
 - **Live Activity Feed**: Interactive table displaying recent food evaluations.
@@ -66,7 +66,7 @@ FreshCheck AI is engineered to look and feel like a modern, enterprise-grade AI 
 ![Food Analyzer](screenshots/analyzer_dark.png)
 
 - **Multi-Modal Image Input**: Dual support for drag-and-drop photo upload (`.jpg`, `.jpeg`, `.png`, `.webp`) and live camera frame capture.
-- **Food Category Selection**: Strict alignment with supported classes (`Fruits`, `Vegetables`, `Meat`, `Dairy`).
+- **Produce Category Selection**: Strict alignment with supported classes (`Fruits`, `Vegetables`) with client-side rejection of unsupported categories.
 - **Environmental Telemetry**:
   - Storage temperature in Celsius (`-30.0°C` to `55.0°C`).
   - Storage condition (`Refrigerated`, `Room Temperature`, `Frozen`, `Cool & Dry`, `Pantry`).

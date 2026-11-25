@@ -8,7 +8,7 @@ import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 
-from frontend.config import CLASS_COLORS, FRESHNESS_CLASSES
+from frontend.config import CLASS_COLORS, FRESHNESS_CLASSES, SUPPORTED_CATEGORIES
 from frontend.theme import get_current_theme, get_theme_palette
 
 
@@ -110,10 +110,19 @@ def create_category_distribution_chart(history: List[Dict[str, Any]], theme_name
         return fig
 
     df = pd.DataFrame(history)
-    cat_counts = df["category"].value_counts().reset_index()
+    if "category" not in df.columns:
+        df["category"] = "Unknown"
+
+    def format_cat_name(cat: str) -> str:
+        if cat in SUPPORTED_CATEGORIES:
+            return cat
+        return f"{cat} (Legacy)"
+
+    df["display_cat"] = df["category"].apply(format_cat_name)
+    cat_counts = df["display_cat"].value_counts().reset_index()
     cat_counts.columns = ["Category", "Count"]
 
-    color_palette = ["#10B981", "#6366F1", "#3B82F6", "#EC4899", "#F59E0B"]
+    color_palette = ["#10B981", "#059669", "#6366F1", "#94A3B8", "#F59E0B"]
 
     fig = px.pie(
         cat_counts,

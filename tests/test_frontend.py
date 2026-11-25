@@ -41,9 +41,9 @@ def test_config_constants():
     """Verify supported categories and freshness classes match project contract."""
     assert "Fruits" in SUPPORTED_CATEGORIES
     assert "Vegetables" in SUPPORTED_CATEGORIES
-    assert "Meat" in SUPPORTED_CATEGORIES
-    assert "Dairy" in SUPPORTED_CATEGORIES
-    assert len(SUPPORTED_CATEGORIES) == 4
+    assert "Meat" not in SUPPORTED_CATEGORIES
+    assert "Dairy" not in SUPPORTED_CATEGORIES
+    assert len(SUPPORTED_CATEGORIES) == 2
 
     assert FRESHNESS_CLASSES == ("Fresh", "Moderate", "Spoiled")
 
@@ -245,22 +245,72 @@ def test_mock_client_behavior():
     prediction = mock_client.predict(
         image_bytes=b"dummy",
         filename="sample.jpg",
-        category="Dairy",
+        category="Vegetables",
         temperature_celsius=3.5,
     )
     assert prediction["predicted_class"] in FRESHNESS_CLASSES
     assert prediction["_is_mock"] is True
-    assert prediction["category"] == "Dairy"
+    assert prediction["category"] == "Vegetables"
 
     # History should have received new prediction at index 0
     updated_history = mock_client.get_history()
     assert len(updated_history) == len(history) + 1
-    assert updated_history[0]["category"] == "Dairy"
+    assert updated_history[0]["category"] == "Vegetables"
 
     # Clear history
     clear_res = mock_client.clear_history()
     assert clear_res["status"] == "success"
     assert len(mock_client.get_history()) == 0
+
+
+def test_category_restriction_and_validation():
+    """Verify that only Fruits and Vegetables are accepted and unsupported categories are rejected."""
+    from frontend.config import SUPPORTED_CATEGORIES, is_supported_category
+
+    # Validation function tests
+    assert is_supported_category("Fruits") is True
+    assert is_supported_category("Vegetables") is True
+    assert is_supported_category("Meat") is False
+    assert is_supported_category("Dairy") is False
+    assert is_supported_category("Seafood") is False
+    assert is_supported_category("Poultry") is False
+    assert is_supported_category("") is False
+
+    mock_client = MockFreshCheckClient()
+
+    # Valid categories must succeed
+    res_fruit = mock_client.predict(b"dummy", "apple.jpg", "Fruits")
+    assert res_fruit["category"] == "Fruits"
+
+    res_veg = mock_client.predict(b"dummy", "carrot.jpg", "Vegetables")
+    assert res_veg["category"] == "Vegetables"
+
+    # Unsupported categories must be rejected with ValueError
+    with pytest.raises(ValueError) as exc_meat:
+        mock_client.predict(b"dummy", "steak.jpg", "Meat")
+    assert "Unsupported food category 'Meat'" in str(exc_meat.value)
+
+    with pytest.raises(ValueError) as exc_dairy:
+        mock_client.predict(b"dummy", "cheese.jpg", "Dairy")
+    assert "Unsupported food category 'Dairy'" in str(exc_dairy.value)
+
+    with pytest.raises(ValueError) as exc_arbitrary:
+        mock_client.predict(b"dummy", "unknown.jpg", "Seafood")
+    assert "Unsupported food category 'Seafood'" in str(exc_arbitrary.value)
+
+
+def test_category_distribution_handles_legacy_records():
+    """Verify category donut chart gracefully renders legacy records alongside supported categories."""
+    mixed_history = [
+        {"category": "Fruits", "predicted_class": "Fresh", "confidence": 0.95},
+        {"category": "Vegetables", "predicted_class": "Moderate", "confidence": 0.82},
+        {"category": "Meat", "predicted_class": "Spoiled", "confidence": 0.96},
+        {"category": "Dairy", "predicted_class": "Fresh", "confidence": 0.91},
+    ]
+    fig = create_category_distribution_chart(mixed_history)
+    assert isinstance(fig, go.Figure)
+    assert len(fig.data) > 0
+
 
 
 # ============================================================================
@@ -334,14 +384,24 @@ def test_storage_recommendations():
     assert len(res_fruit["action_items"]) > 0
     assert res_fruit["temperature_alert"] is None
 
-    # Meat in Danger Zone temperature
-    res_meat = get_storage_recommendations("Meat", "Fresh", temperature_celsius=15.0)
-    assert res_meat["temperature_alert"] is not None
-    assert "Danger Zone" in res_meat["temperature_alert"]
+    # Fresh Fruit with High Ambient Temperature Alert
+    res_fruit_hot = get_storage_recommendations("Fruits", "Fresh", temperature_celsius=28.0)
+    assert res_fruit_hot["temperature_alert"] is not None
+    assert "High Ambient Temperature" in res_fruit_hot["temperature_alert"]
+
+    # Vegetables with Freezing Risk
+    res_veg_freeze = get_storage_recommendations("Vegetables", "Fresh", temperature_celsius=-2.0)
+    assert res_veg_freeze["temperature_alert"] is not None
+    assert "Freezing Risk" in res_veg_freeze["temperature_alert"]
 
     # Spoiled item advice
     res_spoiled = get_storage_recommendations("Vegetables", "Spoiled")
     assert any("DO NOT CONSUME" in item for item in res_spoiled["action_items"])
+
+    # Legacy Meat in Danger Zone temperature (fallback compatibility)
+    res_meat = get_storage_recommendations("Meat", "Fresh", temperature_celsius=15.0)
+    assert res_meat["temperature_alert"] is not None
+    assert "Danger Zone" in res_meat["temperature_alert"]
 
 
 # ============================================================================

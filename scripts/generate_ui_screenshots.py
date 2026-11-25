@@ -73,20 +73,19 @@ def create_mockup(
             draw.text((x0 + 20, 252), cval, fill=text_primary)
             draw.text((x0 + 20, 282), csub, fill=text_muted)
 
-        # 4 Food Category Tiles
-        cat_w = (width - 60 - 3 * 20) // 4
+        # 2 Supported Produce Category Cards (Fruits and Vegetables)
+        cat_w = (width - 60 - 20) // 2
         categories = [
-            ("🍎 Fruits", "Apples, berries, citrus & tropical items"),
-            ("🥦 Vegetables", "Leafy greens, roots & fresh produce"),
-            ("🥩 Meat & Poultry", "Beef, poultry, pork & seafood cuts"),
-            ("🧀 Dairy & Eggs", "Milk, artisan cheeses & yogurts"),
+            ("🍎 Fruits (Apple, Banana, Mango, Orange, etc.)", "Evaluates peel surface integrity, moisture retention, ripening, and fungal spots.", "#10B981"),
+            ("🥦 Vegetables (Tomato, Potato, Onion, Cucumber, etc.)", "Monitors cellular turgor, leaf wilting, chlorophyll degradation, and bacterial rot.", "#059669"),
         ]
-        for i, (cat_name, cat_desc) in enumerate(categories):
+        for i, (cat_name, cat_desc, accent_c) in enumerate(categories):
             x0 = 30 + i * (cat_w + 20)
             x1 = x0 + cat_w
-            draw.rounded_rectangle([x0, 330, x1, 415], radius=10, fill=bg_card, outline=border_color, width=1)
-            draw.text((x0 + 15, 345), cat_name, fill="#10B981")
-            draw.text((x0 + 15, 375), cat_desc[:32] + "...", fill=text_muted)
+            draw.rounded_rectangle([x0, 330, x1, 420], radius=12, fill=bg_card, outline=border_color, width=2)
+            draw.line([(x0, 330), (x1, 330)], fill=accent_c, width=4)
+            draw.text((x0 + 20, 348), cat_name, fill=text_primary)
+            draw.text((x0 + 20, 380), cat_desc, fill=text_muted)
 
         # Recent Scans Table Preview
         draw.rounded_rectangle([30, 435, width - 30, 725], radius=14, fill=bg_card, outline=border_color, width=2)
@@ -95,8 +94,8 @@ def create_mockup(
         sample_rows = [
             ("🍎 Fruits (Honeycrisp Apple)", "2026-11-25 11:20", "🟢 FRESH", "94.2% Confidence", "#064E3B", "#34D399"),
             ("🥦 Vegetables (Broccoli Florets)", "2026-11-25 10:45", "🟡 MODERATE", "81.5% Confidence", "#78350F", "#FBBF24"),
-            ("🥩 Meat (Beef Mince)", "2026-11-25 09:12", "🔴 SPOILED", "96.8% Confidence", "#7F1D1D", "#F87171"),
-            ("🧀 Dairy (Whole Milk)", "2026-11-25 08:30", "🟢 FRESH", "91.0% Confidence", "#064E3B", "#34D399"),
+            ("🍎 Fruits (Valencia Orange)", "2026-11-25 09:12", "🔴 SPOILED", "96.8% Confidence", "#7F1D1D", "#F87171"),
+            ("🥦 Vegetables (English Cucumber)", "2026-11-25 08:30", "🟢 FRESH", "91.0% Confidence", "#064E3B", "#34D399"),
         ]
         for idx, (food, ts, status, conf, bg, fg) in enumerate(sample_rows):
             y = 495 + idx * 54
@@ -116,7 +115,7 @@ def create_mockup(
 
         draw.rounded_rectangle([mid_x + 30, 205, width - 30, 620], radius=14, fill=bg_card, outline=border_color, width=2)
         draw.text((mid_x + 55, 225), "2. Category & Environmental Telemetry", fill=text_primary)
-        draw.text((mid_x + 55, 280), "Food Category: 🍎 Fruits (Selected)", fill=text_body)
+        draw.text((mid_x + 55, 280), "Food Category: 🍎 Fruits (Options: Fruits, Vegetables)", fill=text_body)
         draw.text((mid_x + 55, 330), "Storage Temperature: 4.0 °C (Refrigerated)", fill=text_body)
         draw.text((mid_x + 55, 380), "Storage Environment: Cool & Dry", fill=text_body)
         draw.text((mid_x + 55, 430), "Storage Duration: 2.0 Days", fill=text_body)
@@ -162,7 +161,7 @@ def create_mockup(
         draw.rounded_rectangle([30, 205, width - 30, 370], radius=14, fill=bg_card, outline=border_color, width=2)
         draw.text((55, 225), "Visual Analytics: Category Breakdown & Spoilage Donut", fill=text_primary)
         draw.rounded_rectangle([55, 260, width // 2 - 20, 350], radius=8, fill=bg_subtle)
-        draw.text((150, 295), "📊 Category Bar Chart (Fruits, Veg, Meat, Dairy)", fill=text_muted)
+        draw.text((150, 295), "📊 Produce Distribution (Fruits: 65%, Vegetables: 35%)", fill=text_muted)
         draw.rounded_rectangle([width // 2 + 20, 260, width - 55, 350], radius=8, fill=bg_subtle)
         draw.text((width // 2 + 100, 295), "🍩 Spoilage Donut (Fresh, Moderate, Spoiled)", fill=text_muted)
 
@@ -173,8 +172,8 @@ def create_mockup(
         sample_rows = [
             ("scan_101", "🍎 Fruits", "🟢 Fresh", "94.2%", "4.0°C", "Refrigerated", "2.0 d"),
             ("scan_102", "🥦 Vegetables", "🟡 Moderate", "81.5%", "18.0°C", "Room Temp", "5.0 d"),
-            ("scan_103", "🥩 Meat", "🔴 Spoiled", "96.8%", "12.0°C", "Cool & Dry", "4.0 d"),
-            ("scan_104", "🧀 Dairy", "🟢 Fresh", "91.0%", "3.5°C", "Refrigerated", "1.0 d"),
+            ("scan_103", "🍎 Fruits", "🔴 Spoiled", "96.8%", "22.0°C", "Room Temp", "6.0 d"),
+            ("scan_104", "🥦 Vegetables", "🟢 Fresh", "91.0%", "3.5°C", "Refrigerated", "1.0 d"),
         ]
         for idx, (sid, cat, cls, conf, temp, cond, dur) in enumerate(sample_rows):
             y = 495 + idx * 52
