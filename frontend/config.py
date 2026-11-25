@@ -9,13 +9,18 @@ from typing import Dict, List, Tuple
 
 
 def get_backend_url() -> str:
-    """Retrieve backend URL from environment variables or Streamlit secrets."""
+    """Retrieve backend URL from environment variables or Streamlit secrets.
+
+    Returns:
+        str: Configured backend URL (defaults to http://localhost:8000).
+    """
     url = os.getenv("BACKEND_URL")
     if not url:
         try:
             import streamlit as st
-            url = st.secrets.get("BACKEND_URL")
-        except Exception:
+            if hasattr(st, "secrets") and "BACKEND_URL" in st.secrets:
+                url = st.secrets["BACKEND_URL"]
+        except BaseException:
             pass
     return (url or "http://localhost:8000").rstrip("/")
 
@@ -120,3 +125,30 @@ FOOD_SAFETY_DISCLAIMER = (
     "Confidence scores reflect visual machine learning model certainty, NOT food safety probability. "
     "Always inspect smell, texture, storage history, and expiration dates before consuming food."
 )
+
+__all__ = [
+    "get_backend_url",
+    "DEFAULT_BACKEND_URL",
+    "REQUEST_TIMEOUT_SECONDS",
+    "API_HEALTH_ENDPOINT",
+    "API_PREDICT_ENDPOINT",
+    "API_HISTORY_ENDPOINT",
+    "API_CLEAR_HISTORY_ENDPOINT",
+    "SUPPORTED_CATEGORIES",
+    "CATEGORY_ICONS",
+    "FRESHNESS_CLASSES",
+    "CLASS_COLORS",
+    "CLASS_BG_COLORS",
+    "CLASS_BORDER_COLORS",
+    "CLASS_BADGE_TEXT_COLORS",
+    "CLASS_ICONS",
+    "STORAGE_CONDITIONS",
+    "ALLOWED_IMAGE_EXTENSIONS",
+    "MAX_IMAGE_SIZE_MB",
+    "PALETTE",
+    "APP_NAME",
+    "APP_SUBTITLE",
+    "APP_VERSION",
+    "APP_ICON",
+    "FOOD_SAFETY_DISCLAIMER",
+]
