@@ -1,4 +1,4 @@
-"""Phase 4 — Food Analyzer View for FreshCheck AI."""
+"""Food Analyzer View for FreshCheck AI."""
 
 import io
 from typing import Any, Callable, Dict, Optional
@@ -11,6 +11,7 @@ from frontend.api_client import (
     BackendTimeoutError,
     FreshCheckAPIClient,
 )
+from frontend.auth_utils import get_auth_token
 from frontend.components.modals import render_backend_offline_alert, render_safety_disclaimer
 from frontend.config import (
     ALLOWED_IMAGE_EXTENSIONS,
@@ -29,9 +30,9 @@ def render_analyzer_view(
     st.markdown(
         """
         <div style="margin-bottom: 1.2rem;">
-            <h2 style="color: #0F172A; font-weight: 800; margin-bottom: 0.2rem;">🔬 Food Freshness Analyzer</h2>
-            <p style="color: #64748B; font-size: 0.95rem; margin-top: 0;">
-                Capture or upload an image of your food item, provide optional storage telemetry, and receive real-time AI classification.
+            <h2 style="font-weight: 800; margin-bottom: 0.2rem; color: var(--fc-text-primary);">🔬 Food Freshness Analyzer</h2>
+            <p style="color: var(--fc-text-muted); font-size: 0.95rem; margin-top: 0;">
+                Capture or upload an image of your food item, calibrate optional storage telemetry, and receive real-time neural classification.
             </p>
         </div>
         """,
@@ -53,7 +54,7 @@ def render_analyzer_view(
     col_img, col_meta = st.columns([1, 1], gap="large")
 
     with col_img:
-        st.markdown("<h4 style='color: #0F172A; font-weight: 700; margin-bottom: 0.6rem;'>1. Food Image</h4>", unsafe_allow_html=True)
+        st.markdown("<h4 style='font-weight: 700; margin-bottom: 0.6rem; color: var(--fc-text-primary);'>1. Food Image</h4>", unsafe_allow_html=True)
 
         if "Upload" in input_method:
             uploaded_file = st.file_uploader(
@@ -62,7 +63,6 @@ def render_analyzer_view(
                 help=f"Supported formats: JPG, PNG, WEBP. Max size: {MAX_IMAGE_SIZE_MB}MB.",
             )
             if uploaded_file is not None:
-                # Size validation
                 file_size_mb = uploaded_file.size / (1024 * 1024)
                 if file_size_mb > MAX_IMAGE_SIZE_MB:
                     st.error(f"File size ({file_size_mb:.1f}MB) exceeds the {MAX_IMAGE_SIZE_MB}MB limit.")
@@ -85,13 +85,13 @@ def render_analyzer_view(
 
         # Preview container
         if pil_image is not None:
-            st.image(pil_image, caption=f"Selected: {image_filename}", use_container_width=True)
-            st.success("✅ Image ready for analysis")
+            st.image(pil_image, caption=f"Selected: {image_filename} ({pil_image.size[0]}x{pil_image.size[1]}px)", use_container_width=True)
+            st.success("✅ Image validated & ready for analysis")
         else:
             st.info("💡 Please upload an image or capture via camera to continue.")
 
     with col_meta:
-        st.markdown("<h4 style='color: #0F172A; font-weight: 700; margin-bottom: 0.6rem;'>2. Food Category & Metadata</h4>", unsafe_allow_html=True)
+        st.markdown("<h4 style='font-weight: 700; margin-bottom: 0.6rem; color: var(--fc-text-primary);'>2. Food Category & Telemetry</h4>", unsafe_allow_html=True)
 
         # 1. Food Category Dropdown (Required)
         category_options = SUPPORTED_CATEGORIES
@@ -102,8 +102,8 @@ def render_analyzer_view(
             help="Select the general food type to calibrate freshness thresholds.",
         )
 
-        st.markdown("<hr style='margin: 1rem 0; border: none; border-top: 1px solid #E2E8F0;'/>", unsafe_allow_html=True)
-        st.markdown("<div style='font-size: 0.85rem; font-weight: 600; text-transform: uppercase; color: #64748B; letter-spacing: 0.05em; margin-bottom: 0.6rem;'>Optional Storage Conditions</div>", unsafe_allow_html=True)
+        st.markdown("<hr style='margin: 1rem 0; border: none; border-top: 1px solid var(--fc-border);'/>", unsafe_allow_html=True)
+        st.markdown("<div style='font-size: 0.85rem; font-weight: 700; text-transform: uppercase; color: var(--fc-text-muted); letter-spacing: 0.05em; margin-bottom: 0.6rem;'>Optional Storage Conditions</div>", unsafe_allow_html=True)
 
         # 2. Optional Temperature Input
         specify_temp = st.checkbox("Specify storage / ambient temperature", value=False)
@@ -151,24 +151,29 @@ def render_analyzer_view(
             else:
                 duration_hours = float(dur_number)
 
-    st.markdown("<hr style='margin: 1.5rem 0; border: none; border-top: 1px solid #E2E8F0;'/>", unsafe_allow_html=True)
+    st.markdown("<hr style='margin: 1.5rem 0; border: none; border-top: 1px solid var(--fc-border);'/>", unsafe_allow_html=True)
 
     # Submission Action
-    col_submit, col_space = st.columns([1, 1])
+    is_busy = st.session_state.get("is_analyzing", False)
+
+    col_submit, _ = st.columns([1, 1])
     with col_submit:
         analyze_clicked = st.button(
             "🔍 Analyze Food Freshness",
             type="primary",
             use_container_width=True,
-            disabled=(image_bytes is None),
+            disabled=(image_bytes is None or is_busy),
         )
 
-    if analyze_clicked:
+    if analyze_clicked and not is_busy:
         if image_bytes is None or pil_image is None:
             st.warning("⚠️ Please provide an image before submitting.")
             return
 
-        with st.spinner("🤖 Analyzing food item freshness..."):
+        st.session_state["is_analyzing"] = True
+        token = get_auth_token()
+
+        with st.spinner("🤖 Evaluating surface optical features and spoilage patterns..."):
             try:
                 response = api_client.predict(
                     image_bytes=image_bytes,
@@ -178,20 +183,26 @@ def render_analyzer_view(
                     storage_condition=storage_cond_val,
                     storage_duration_days=duration_days,
                     storage_duration_hours=duration_hours,
+                    token=token,
                 )
 
                 st.session_state["last_image"] = pil_image
                 st.session_state["last_filename"] = image_filename
+                st.session_state["is_analyzing"] = False
                 on_analysis_success(response, pil_image)
                 st.rerun()
 
             except BackendConnectionError:
-                render_backend_offline_alert(api_client.base_url)
+                st.session_state["is_analyzing"] = False
+                render_backend_offline_alert()
             except BackendTimeoutError:
-                st.error("⏳ Analysis timed out. Please try again.")
+                st.session_state["is_analyzing"] = False
+                st.error("⏳ Analysis request timed out. Please try again.")
             except BackendAPIError as exc:
+                st.session_state["is_analyzing"] = False
                 st.error(f"❌ Analysis failed: {exc.detail}")
             except Exception as exc:
+                st.session_state["is_analyzing"] = False
                 st.error(f"⚠️ Unexpected error: {exc}")
 
     # Explicit Safety Disclaimer

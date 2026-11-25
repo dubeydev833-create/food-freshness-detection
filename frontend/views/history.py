@@ -5,6 +5,7 @@ import pandas as pd
 import streamlit as st
 
 from frontend.api_client import BackendAPIError, BackendConnectionError, BackendTimeoutError, FreshCheckAPIClient
+from frontend.auth_utils import get_auth_token
 from frontend.components.charts import (
     create_category_distribution_chart,
     create_freshness_donut_chart,
@@ -13,6 +14,7 @@ from frontend.components.charts import (
 from frontend.components.metrics_cards import render_metrics_row
 from frontend.components.modals import render_empty_state
 from frontend.config import CATEGORY_ICONS, CLASS_ICONS, FRESHNESS_CLASSES, SUPPORTED_CATEGORIES
+from frontend.theme import get_current_theme
 
 
 def render_history_view(
@@ -35,7 +37,8 @@ def render_history_view(
     # Fetch fresh history from backend
     try:
         with st.spinner("Fetching historical scans..."):
-            history = api_client.get_history()
+            token = get_auth_token()
+            history = api_client.get_history(token=token)
     except BackendConnectionError:
         st.error("⚠️ Unable to connect to the analysis service to retrieve history.")
         history = []
@@ -61,17 +64,18 @@ def render_history_view(
     st.markdown("<div style='height: 1.5rem;'></div>", unsafe_allow_html=True)
 
     # Analytics Visualizations Row
+    active_theme = get_current_theme()
     col_chart1, col_chart2 = st.columns(2)
     with col_chart1:
-        cat_fig = create_category_distribution_chart(history)
+        cat_fig = create_category_distribution_chart(history, theme_name=active_theme)
         st.plotly_chart(cat_fig, use_container_width=True, config={"displayModeBar": False})
 
     with col_chart2:
-        fresh_fig = create_freshness_donut_chart(history)
+        fresh_fig = create_freshness_donut_chart(history, theme_name=active_theme)
         st.plotly_chart(fresh_fig, use_container_width=True, config={"displayModeBar": False})
 
     # Timeline Chart
-    timeline_fig = create_timeline_chart(history)
+    timeline_fig = create_timeline_chart(history, theme_name=active_theme)
     st.plotly_chart(timeline_fig, use_container_width=True, config={"displayModeBar": False})
 
     st.markdown("<hr style='margin: 1.5rem 0; border: none; border-top: 1px solid #E2E8F0;'/>", unsafe_allow_html=True)
@@ -150,7 +154,8 @@ def render_history_view(
         confirm_clear = st.checkbox("Yes, I want to clear all history records from the backend.", key="confirm_clear_chk")
         if st.button("🗑️ Clear History Database", type="secondary", disabled=not confirm_clear):
             try:
-                res = api_client.clear_history()
+                token = get_auth_token()
+                res = api_client.clear_history(token=token)
                 st.success("✅ History cleared successfully!")
                 st.rerun()
             except Exception as exc:

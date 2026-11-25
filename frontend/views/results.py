@@ -1,4 +1,4 @@
-"""Phase 5 — Results View for FreshCheck AI."""
+"""Results View for FreshCheck AI."""
 
 from typing import Any, Callable, Dict, Optional
 from PIL import Image
@@ -7,7 +7,8 @@ import streamlit as st
 from frontend.components.charts import create_confidence_gauge, create_probability_bar_chart
 from frontend.components.modals import render_safety_disclaimer
 from frontend.components.recommendations import get_storage_recommendations
-from frontend.config import CATEGORY_ICONS, CLASS_BADGE_TEXT_COLORS, CLASS_BG_COLORS, CLASS_COLORS, CLASS_ICONS
+from frontend.config import CATEGORY_ICONS, CLASS_COLORS, CLASS_ICONS
+from frontend.theme import get_current_theme, get_theme_palette
 
 
 def render_results_view(
@@ -17,6 +18,9 @@ def render_results_view(
     on_view_history: Callable[[], None],
 ) -> None:
     """Render the detailed prediction results page for a completed scan."""
+    palette = get_theme_palette()
+    is_dark = palette["name"] == "dark"
+
     predicted_class = result.get("predicted_class", "Fresh")
     confidence = float(result.get("confidence", 0.0))
     conf_pct = round(confidence * 100 if confidence <= 1.0 else confidence, 1)
@@ -36,21 +40,21 @@ def render_results_view(
         <div class="fc-result-banner {banner_class}">
             <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;">
                 <div>
-                    <span style="font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 700; color: #475569;">
+                    <span style="font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 700; color: {'#94A3B8' if is_dark else '#475569'};">
                         Neural Freshness Assessment
                     </span>
-                    <h2 style="margin: 0.2rem 0; color: #0F172A; font-weight: 800; font-size: 2rem;">
+                    <h2 style="margin: 0.2rem 0; color: {color_accent}; font-weight: 800; font-size: 2.2rem;">
                         {icon} {predicted_class}
                     </h2>
-                    <div style="font-size: 1rem; color: #334155;">
+                    <div style="font-size: 1rem; color: {palette['text_body']};">
                         Food Category: <strong>{cat_icon} {category}</strong> · Confidence: <strong>{conf_pct}%</strong>
                     </div>
                 </div>
                 <div style="text-align: right;">
-                    <div style="font-size: 2.5rem; font-weight: 800; color: {color_accent};">
+                    <div style="font-size: 2.6rem; font-weight: 900; color: {color_accent};">
                         {conf_pct}%
                     </div>
-                    <div style="font-size: 0.85rem; color: #64748B;">Classification Confidence</div>
+                    <div style="font-size: 0.85rem; color: {palette['text_muted']};">Classification Certainty</div>
                 </div>
             </div>
         </div>
@@ -61,11 +65,11 @@ def render_results_view(
     # Action Toolbar
     col_act1, col_act2, _ = st.columns([1, 1, 2])
     with col_act1:
-        if st.button("🔄 Scan Another Item", type="primary", use_container_width=True):
+        if st.button("🔄 Analyze Another Item", type="primary", use_container_width=True):
             on_new_scan()
             st.rerun()
     with col_act2:
-        if st.button("📊 View Scan History", use_container_width=True):
+        if st.button("📊 View Scan History", use_container_width=True, type="secondary"):
             on_view_history()
             st.rerun()
 
@@ -75,7 +79,7 @@ def render_results_view(
     col_left, col_right = st.columns([1, 1], gap="large")
 
     with col_left:
-        st.markdown("<h4 style='color: #0F172A; font-weight: 700; margin-bottom: 0.8rem;'>Analyzed Image & Telemetry</h4>", unsafe_allow_html=True)
+        st.markdown("<h4 style='font-weight: 700; margin-bottom: 0.8rem; color: var(--fc-text-primary);'>Analyzed Sample & Storage Telemetry</h4>", unsafe_allow_html=True)
 
         if image is not None:
             st.image(image, caption=f"Analyzed {category} Sample", use_container_width=True)
@@ -84,7 +88,7 @@ def render_results_view(
         st.markdown(
             """
             <div class="fc-card" style="margin-top: 1rem; padding: 1.1rem 1.3rem;">
-                <div style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; color: #64748B; letter-spacing: 0.05em; margin-bottom: 0.6rem;">
+                <div style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; color: var(--fc-text-muted); letter-spacing: 0.05em; margin-bottom: 0.6rem;">
                     Storage Telemetry
                 </div>
             """,
@@ -108,24 +112,24 @@ def render_results_view(
             elif dur_hours is not None:
                 st.markdown(f"⏱️ **Storage Duration**: {dur_hours} hours")
         else:
-            st.markdown("<span style='color: #94A3B8; font-size: 0.9rem;'>No optional environmental telemetry provided for this scan.</span>", unsafe_allow_html=True)
+            st.markdown("<span style='color: var(--fc-text-muted); font-size: 0.9rem;'>No optional environmental telemetry provided for this scan.</span>", unsafe_allow_html=True)
 
         st.markdown("</div>", unsafe_allow_html=True)
 
     with col_right:
-        st.markdown("<h4 style='color: #0F172A; font-weight: 700; margin-bottom: 0.8rem;'>Class Probabilities & Confidence</h4>", unsafe_allow_html=True)
+        st.markdown("<h4 style='font-weight: 700; margin-bottom: 0.8rem; color: var(--fc-text-primary);'>Class Probabilities & Model Certainty</h4>", unsafe_allow_html=True)
 
-        # Plotly Horizontal Bar for Class Probabilities
-        bar_fig = create_probability_bar_chart(probabilities)
+        # Plotly Horizontal Bar for Class Probabilities (Theme adapted)
+        bar_fig = create_probability_bar_chart(probabilities, theme_name=get_current_theme())
         st.plotly_chart(bar_fig, use_container_width=True, config={"displayModeBar": False})
 
-        # Confidence Gauge
-        gauge_fig = create_confidence_gauge(confidence, predicted_class)
+        # Confidence Gauge (Theme adapted)
+        gauge_fig = create_confidence_gauge(confidence, predicted_class, theme_name=get_current_theme())
         st.plotly_chart(gauge_fig, use_container_width=True, config={"displayModeBar": False})
 
     # Storage and Action Recommendations
     st.markdown("<div style='height: 1rem;'></div>", unsafe_allow_html=True)
-    st.markdown("<h4 style='color: #0F172A; font-weight: 700; margin-bottom: 0.8rem;'>Actionable Storage & Safety Guidelines</h4>", unsafe_allow_html=True)
+    st.markdown("<h4 style='font-weight: 700; margin-bottom: 0.8rem; color: var(--fc-text-primary);'>Actionable Storage & Consumption Guidelines</h4>", unsafe_allow_html=True)
 
     rec_data = get_storage_recommendations(
         category=category,
@@ -141,8 +145,8 @@ def render_results_view(
 
     st.markdown(
         f"""
-        <div class="fc-recommendation-box">
-            <div style="font-weight: 700; color: #0F172A; font-size: 1rem; margin-bottom: 0.6rem;">
+        <div class="fc-card">
+            <div style="font-weight: 700; color: var(--fc-text-primary); font-size: 1rem; margin-bottom: 0.6rem;">
                 Recommended Actions for {category} ({predicted_class}):
             </div>
             <ul style="list-style: none; padding-left: 0; margin: 0;">
@@ -153,5 +157,5 @@ def render_results_view(
         unsafe_allow_html=True,
     )
 
-    # Explicit Safety Disclaimer (Phase 5 requirement)
+    # Explicit Safety Disclaimer
     render_safety_disclaimer()
