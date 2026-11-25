@@ -41,6 +41,13 @@ API_PREDICT_ENDPOINT = "/predict"
 API_HISTORY_ENDPOINT = "/history"
 API_CLEAR_HISTORY_ENDPOINT = "/history"
 
+# Authentication Endpoints
+API_AUTH_SIGNUP = "/auth/signup"
+API_AUTH_LOGIN = "/auth/login"
+API_AUTH_ME = "/auth/me"
+API_AUTH_LOGOUT = "/auth/logout"
+API_AUTH_FORGOT_PASSWORD = "/auth/forgot-password"
+
 # Food Categories
 SUPPORTED_CATEGORIES: List[str] = [
     "Fruits",
@@ -134,6 +141,11 @@ __all__ = [
     "API_PREDICT_ENDPOINT",
     "API_HISTORY_ENDPOINT",
     "API_CLEAR_HISTORY_ENDPOINT",
+    "API_AUTH_SIGNUP",
+    "API_AUTH_LOGIN",
+    "API_AUTH_ME",
+    "API_AUTH_LOGOUT",
+    "API_AUTH_FORGOT_PASSWORD",
     "SUPPORTED_CATEGORIES",
     "CATEGORY_ICONS",
     "FRESHNESS_CLASSES",
