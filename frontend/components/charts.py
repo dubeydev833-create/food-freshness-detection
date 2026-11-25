@@ -1,19 +1,22 @@
 """Plotly Visualizations for FreshCheck AI.
 
-Provides interactive, modern charts matching the green/neutral design system.
+Provides interactive, modern charts matching the active (Light/Dark) design theme.
 """
 
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 
 from frontend.config import CLASS_COLORS, FRESHNESS_CLASSES
+from frontend.theme import get_current_theme, get_theme_palette
 
 
-def create_confidence_gauge(confidence: float, predicted_class: str) -> go.Figure:
-    """Create a semi-circle gauge for model confidence."""
-    # Ensure confidence is in range [0, 100]
+def create_confidence_gauge(confidence: float, predicted_class: str, theme_name: Optional[str] = None) -> go.Figure:
+    """Create a semi-circle gauge for model confidence adapting to active theme."""
+    palette = get_theme_palette(theme_name or get_current_theme())
+    is_dark = palette["name"] == "dark"
+
     conf_pct = round(confidence * 100 if confidence <= 1.0 else confidence, 1)
     bar_color = CLASS_COLORS.get(predicted_class, "#10B981")
 
@@ -21,18 +24,18 @@ def create_confidence_gauge(confidence: float, predicted_class: str) -> go.Figur
         go.Indicator(
             mode="gauge+number",
             value=conf_pct,
-            number={"suffix": "%", "font": {"size": 36, "color": "#0F172A", "family": "Plus Jakarta Sans"}},
-            title={"text": "Model Confidence", "font": {"size": 15, "color": "#64748B", "family": "Plus Jakarta Sans"}},
+            number={"suffix": "%", "font": {"size": 36, "color": palette["text_primary"], "family": "Plus Jakarta Sans"}},
+            title={"text": "Model Confidence", "font": {"size": 14, "color": palette["text_muted"], "family": "Plus Jakarta Sans"}},
             gauge={
-                "axis": {"range": [0, 100], "tickwidth": 1, "tickcolor": "#CBD5E1"},
+                "axis": {"range": [0, 100], "tickwidth": 1, "tickcolor": palette["border_color"]},
                 "bar": {"color": bar_color, "thickness": 0.3},
-                "bgcolor": "#F1F5F9",
+                "bgcolor": palette["bg_surface_subtle"],
                 "borderwidth": 1,
-                "bordercolor": "#E2E8F0",
+                "bordercolor": palette["border_color"],
                 "steps": [
-                    {"range": [0, 50], "color": "#F8FAFC"},
-                    {"range": [50, 75], "color": "#F1F5F9"},
-                    {"range": [75, 100], "color": "#E2E8F0"},
+                    {"range": [0, 50], "color": "rgba(255,255,255,0.03)" if is_dark else "#F8FAFC"},
+                    {"range": [50, 75], "color": "rgba(255,255,255,0.06)" if is_dark else "#F1F5F9"},
+                    {"range": [75, 100], "color": "rgba(255,255,255,0.1)" if is_dark else "#E2E8F0"},
                 ],
             },
         )
@@ -47,10 +50,10 @@ def create_confidence_gauge(confidence: float, predicted_class: str) -> go.Figur
     return fig
 
 
-def create_probability_bar_chart(probabilities: Dict[str, float]) -> go.Figure:
+def create_probability_bar_chart(probabilities: Dict[str, float], theme_name: Optional[str] = None) -> go.Figure:
     """Create a horizontal bar chart displaying prediction probabilities for all 3 classes."""
+    palette = get_theme_palette(theme_name or get_current_theme())
     classes = list(FRESHNESS_CLASSES)
-    # Extract values, ensure float format
     values = [round(float(probabilities.get(cls, 0.0)) * 100, 1) for cls in classes]
     colors = [CLASS_COLORS[cls] for cls in classes]
     text_labels = [f"<b>{val}%</b>" for val in values]
@@ -60,7 +63,7 @@ def create_probability_bar_chart(probabilities: Dict[str, float]) -> go.Figure:
             x=values,
             y=classes,
             orientation="h",
-            marker=dict(color=colors, line=dict(color="#FFFFFF", width=1.5)),
+            marker=dict(color=colors, line=dict(color=palette["bg_surface"], width=1.5)),
             text=text_labels,
             textposition="auto",
             textfont=dict(color="#FFFFFF", size=13, family="Plus Jakarta Sans"),
@@ -71,18 +74,19 @@ def create_probability_bar_chart(probabilities: Dict[str, float]) -> go.Figure:
     fig.update_layout(
         title=dict(
             text="Class Probability Distribution",
-            font=dict(size=14, color="#334155", family="Plus Jakarta Sans"),
+            font=dict(size=14, color=palette["text_primary"], family="Plus Jakarta Sans"),
         ),
         xaxis=dict(
             range=[0, 105],
             showgrid=True,
-            gridcolor="#F1F5F9",
-            title=dict(text="Probability (%)", font=dict(size=12, color="#64748B")),
+            gridcolor=palette["border_color"],
+            title=dict(text="Probability (%)", font=dict(size=12, color=palette["text_muted"])),
             ticksuffix="%",
+            tickfont=dict(color=palette["text_muted"]),
         ),
         yaxis=dict(
             autorange="reversed",
-            tickfont=dict(size=13, color="#0F172A", family="Plus Jakarta Sans"),
+            tickfont=dict(size=13, color=palette["text_primary"], family="Plus Jakarta Sans"),
         ),
         height=220,
         margin=dict(l=10, r=20, t=35, b=25),
@@ -92,13 +96,14 @@ def create_probability_bar_chart(probabilities: Dict[str, float]) -> go.Figure:
     return fig
 
 
-def create_category_distribution_chart(history: List[Dict[str, Any]]) -> go.Figure:
+def create_category_distribution_chart(history: List[Dict[str, Any]], theme_name: Optional[str] = None) -> go.Figure:
     """Create an interactive donut chart of food categories in scan history."""
+    palette = get_theme_palette(theme_name or get_current_theme())
     if not history:
         fig = go.Figure()
         fig.update_layout(
-            title="Category Distribution",
-            annotations=[dict(text="No scan data available", showarrow=False, font=dict(size=13, color="#64748B"))],
+            title=dict(text="Category Distribution", font=dict(size=15, color=palette["text_primary"])),
+            annotations=[dict(text="No scan data available", showarrow=False, font=dict(size=13, color=palette["text_muted"]))],
             height=280,
             paper_bgcolor="rgba(0,0,0,0)",
         )
@@ -108,7 +113,7 @@ def create_category_distribution_chart(history: List[Dict[str, Any]]) -> go.Figu
     cat_counts = df["category"].value_counts().reset_index()
     cat_counts.columns = ["Category", "Count"]
 
-    color_palette = ["#10B981", "#3B82F6", "#8B5CF6", "#EC4899", "#F59E0B"]
+    color_palette = ["#10B981", "#6366F1", "#3B82F6", "#EC4899", "#F59E0B"]
 
     fig = px.pie(
         cat_counts,
@@ -122,13 +127,20 @@ def create_category_distribution_chart(history: List[Dict[str, Any]]) -> go.Figu
         textposition="inside",
         textinfo="percent+label",
         hoverinfo="label+value+percent",
-        marker=dict(line=dict(color="#FFFFFF", width=2)),
+        marker=dict(line=dict(color=palette["bg_surface"], width=2)),
     )
 
     fig.update_layout(
-        title=dict(text="Category Distribution", font=dict(size=15, color="#0F172A", family="Plus Jakarta Sans")),
+        title=dict(text="Category Distribution", font=dict(size=15, color=palette["text_primary"], family="Plus Jakarta Sans")),
         showlegend=True,
-        legend=dict(orientation="h", yanchor="bottom", y=-0.2, xanchor="center", x=0.5),
+        legend=dict(
+            orientation="h",
+            yanchor="bottom",
+            y=-0.2,
+            xanchor="center",
+            x=0.5,
+            font=dict(color=palette["text_muted"]),
+        ),
         height=300,
         margin=dict(l=20, r=20, t=40, b=40),
         paper_bgcolor="rgba(0,0,0,0)",
@@ -136,20 +148,20 @@ def create_category_distribution_chart(history: List[Dict[str, Any]]) -> go.Figu
     return fig
 
 
-def create_freshness_donut_chart(history: List[Dict[str, Any]]) -> go.Figure:
+def create_freshness_donut_chart(history: List[Dict[str, Any]], theme_name: Optional[str] = None) -> go.Figure:
     """Create a donut chart showing proportions of Fresh, Moderate, and Spoiled items."""
+    palette = get_theme_palette(theme_name or get_current_theme())
     if not history:
         fig = go.Figure()
         fig.update_layout(
-            title="Freshness Distribution",
-            annotations=[dict(text="No scan data available", showarrow=False, font=dict(size=13, color="#64748B"))],
+            title=dict(text="Freshness Distribution", font=dict(size=15, color=palette["text_primary"])),
+            annotations=[dict(text="No scan data available", showarrow=False, font=dict(size=13, color=palette["text_muted"]))],
             height=280,
             paper_bgcolor="rgba(0,0,0,0)",
         )
         return fig
 
     df = pd.DataFrame(history)
-    # Ensure all classes present
     counts = {cls: 0 for cls in FRESHNESS_CLASSES}
     actual_counts = df["predicted_class"].value_counts().to_dict()
     for cls, cnt in actual_counts.items():
@@ -170,16 +182,23 @@ def create_freshness_donut_chart(history: List[Dict[str, Any]]) -> go.Figure:
             labels=labels,
             values=values,
             hole=0.6,
-            marker=dict(colors=colors, line=dict(color="#FFFFFF", width=2)),
+            marker=dict(colors=colors, line=dict(color=palette["bg_surface"], width=2)),
             textinfo="percent+value",
             hoverinfo="label+value+percent",
         )
     )
 
     fig.update_layout(
-        title=dict(text="Freshness Quality Breakdown", font=dict(size=15, color="#0F172A", family="Plus Jakarta Sans")),
+        title=dict(text="Freshness Quality Breakdown", font=dict(size=15, color=palette["text_primary"], family="Plus Jakarta Sans")),
         showlegend=True,
-        legend=dict(orientation="h", yanchor="bottom", y=-0.2, xanchor="center", x=0.5),
+        legend=dict(
+            orientation="h",
+            yanchor="bottom",
+            y=-0.2,
+            xanchor="center",
+            x=0.5,
+            font=dict(color=palette["text_muted"]),
+        ),
         height=300,
         margin=dict(l=20, r=20, t=40, b=40),
         paper_bgcolor="rgba(0,0,0,0)",
@@ -187,13 +206,14 @@ def create_freshness_donut_chart(history: List[Dict[str, Any]]) -> go.Figure:
     return fig
 
 
-def create_timeline_chart(history: List[Dict[str, Any]]) -> go.Figure:
+def create_timeline_chart(history: List[Dict[str, Any]], theme_name: Optional[str] = None) -> go.Figure:
     """Create a chronological timeline of scans by category and freshness."""
+    palette = get_theme_palette(theme_name or get_current_theme())
     if not history:
         fig = go.Figure()
         fig.update_layout(
-            title="Scan Activity History",
-            annotations=[dict(text="No scans recorded yet", showarrow=False, font=dict(size=13, color="#64748B"))],
+            title=dict(text="Scan Activity History", font=dict(size=15, color=palette["text_primary"])),
+            annotations=[dict(text="No scans recorded yet", showarrow=False, font=dict(size=13, color=palette["text_muted"]))],
             height=260,
             paper_bgcolor="rgba(0,0,0,0)",
         )
@@ -215,7 +235,6 @@ def create_timeline_chart(history: List[Dict[str, Any]]) -> go.Figure:
             x_col = "index_order"
             x_title = "Scan Index"
 
-    # Scatter timeline with markers colored by class
     fig = px.scatter(
         df,
         x=x_col,
@@ -227,9 +246,20 @@ def create_timeline_chart(history: List[Dict[str, Any]]) -> go.Figure:
     )
 
     fig.update_layout(
-        title=dict(text="Scan Activity Over Time", font=dict(size=15, color="#0F172A", family="Plus Jakarta Sans")),
-        xaxis=dict(title=x_title, showgrid=True, gridcolor="#F1F5F9"),
-        yaxis=dict(title="Category", showgrid=True, gridcolor="#F1F5F9"),
+        title=dict(text="Scan Activity Over Time", font=dict(size=15, color=palette["text_primary"], family="Plus Jakarta Sans")),
+        xaxis=dict(
+            title=dict(text=x_title, font=dict(color=palette["text_muted"])),
+            showgrid=True,
+            gridcolor=palette["border_color"],
+            tickfont=dict(color=palette["text_muted"]),
+        ),
+        yaxis=dict(
+            title=dict(text="Category", font=dict(color=palette["text_muted"])),
+            showgrid=True,
+            gridcolor=palette["border_color"],
+            tickfont=dict(color=palette["text_muted"]),
+        ),
+        legend=dict(font=dict(color=palette["text_muted"])),
         height=260,
         margin=dict(l=20, r=20, t=40, b=30),
         paper_bgcolor="rgba(0,0,0,0)",
