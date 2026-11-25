@@ -342,3 +342,206 @@ def test_storage_recommendations():
     # Spoiled item advice
     res_spoiled = get_storage_recommendations("Vegetables", "Spoiled")
     assert any("DO NOT CONSUME" in item for item in res_spoiled["action_items"])
+
+
+# ============================================================================
+# 6. AUTHENTICATION & SESSION TESTS
+# ============================================================================
+def test_validate_email():
+    """Verify email format validation."""
+    from frontend.auth_utils import validate_email
+
+    # Valid emails
+    valid_emails = [
+        "user@freshcheck.ai",
+        "alex.morgan@domain.com",
+        "chef_123@sub.college.edu",
+    ]
+    for email in valid_emails:
+        ok, err = validate_email(email)
+        assert ok is True
+        assert err == ""
+
+    # Invalid emails
+    invalid_emails = [
+        "",
+        "   ",
+        "plainaddress",
+        "@missingusername.com",
+        "missingatsign.com",
+        "user@.com",
+    ]
+    for email in invalid_emails:
+        ok, err = validate_email(email)
+        assert ok is False
+        assert len(err) > 0
+
+
+def test_validate_password():
+    """Verify password complexity and match validation."""
+    from frontend.auth_utils import validate_password
+
+    # Valid passwords
+    ok, err = validate_password("SecurePass123", "SecurePass123")
+    assert ok is True
+    assert err == ""
+
+    # Too short (< 8 chars)
+    ok, err = validate_password("Pass1", "Pass1")
+    assert ok is False
+    assert "8 characters" in err
+
+    # Missing digits
+    ok, err = validate_password("PasswordOnly", "PasswordOnly")
+    assert ok is False
+    assert "number" in err
+
+    # Missing letters
+    ok, err = validate_password("123456789", "123456789")
+    assert ok is False
+    assert "letter" in err
+
+    # Password mismatch
+    ok, err = validate_password("SecurePass123", "DifferentPass456")
+    assert ok is False
+    assert "do not match" in err
+
+
+def test_auth_session_helpers():
+    """Verify auth state manipulation in session state."""
+    from frontend.auth_utils import (
+        clear_auth_session,
+        get_auth_token,
+        get_current_user,
+        is_authenticated,
+        set_auth_session,
+    )
+    import streamlit as st
+
+    # Initially clear
+    clear_auth_session()
+    assert is_authenticated() is False
+    assert get_current_user() is None
+    assert get_auth_token() is None
+
+    # Set session
+    dummy_token = "jwt_test_token_xyz"
+    dummy_user = {"id": "usr_999", "name": "Test User", "email": "test@freshcheck.ai"}
+    set_auth_session(dummy_token, dummy_user)
+
+    assert is_authenticated() is True
+    assert get_auth_token() == dummy_token
+    assert get_current_user() == dummy_user
+
+    # Clear session
+    clear_auth_session()
+    assert is_authenticated() is False
+    assert get_auth_token() is None
+    assert get_current_user() is None
+
+
+# ============================================================================
+# 7. THEME ENGINE & VISUAL IDENTITY TESTS
+# ============================================================================
+def test_theme_toggle_and_palettes():
+    """Verify theme switcher, palettes, and brand logo generator."""
+    from frontend.theme import (
+        THEMES,
+        get_brand_logo_html,
+        get_current_theme,
+        get_theme_css,
+        get_theme_palette,
+        toggle_theme,
+    )
+    import streamlit as st
+
+    st.session_state["theme"] = "dark"
+    assert get_current_theme() == "dark"
+
+    palette_dark = get_theme_palette("dark")
+    assert palette_dark["bg_canvas"] == "#0B1220"
+    assert palette_dark["accent_primary"] == "#10B981"
+
+    toggle_theme()
+    assert get_current_theme() == "light"
+
+    palette_light = get_theme_palette("light")
+    assert palette_light["bg_canvas"] == "#F8FAFC"
+    assert palette_light["accent_primary"] == "#10B981"
+
+    # Brand logo verification
+    logo_html = get_brand_logo_html(size_rem=1.5, show_tagline=True)
+    assert "FreshCheck" in logo_html
+    assert "AI" in logo_html
+    assert "#10B981" in logo_html
+
+    # Theme CSS generation
+    css_dark = get_theme_css("dark")
+    assert "#0B1220" in css_dark
+    assert "<style>" in css_dark
+
+    css_light = get_theme_css("light")
+    assert "#F8FAFC" in css_light
+
+
+def test_theme_aware_plotly_charts():
+    """Verify Plotly charts adapt to both light and dark theme configurations."""
+    dummy_history = [
+        {"timestamp": "2026-11-25T10:00:00Z", "category": "Fruits", "predicted_class": "Fresh", "confidence": 0.95},
+        {"timestamp": "2026-11-25T11:00:00Z", "category": "Dairy", "predicted_class": "Spoiled", "confidence": 0.88},
+    ]
+
+    for theme in ("dark", "light"):
+        gauge_fig = create_confidence_gauge(0.92, "Fresh", theme_name=theme)
+        assert isinstance(gauge_fig, go.Figure)
+
+        bar_fig = create_probability_bar_chart(
+            {"Fresh": 0.85, "Moderate": 0.10, "Spoiled": 0.05},
+            theme_name=theme,
+        )
+        assert isinstance(bar_fig, go.Figure)
+
+        cat_fig = create_category_distribution_chart(dummy_history, theme_name=theme)
+        assert isinstance(cat_fig, go.Figure)
+
+        donut_fig = create_freshness_donut_chart(dummy_history, theme_name=theme)
+        assert isinstance(donut_fig, go.Figure)
+
+        timeline_fig = create_timeline_chart(dummy_history, theme_name=theme)
+        assert isinstance(timeline_fig, go.Figure)
+
+
+# ============================================================================
+# 8. AUTHENTICATION API INTEGRATION TESTS
+# ============================================================================
+def test_auth_api_client_flow():
+    """Verify signup, login, get_me, and logout contract on client."""
+    mock_client = MockFreshCheckClient()
+
+    # Signup
+    signup_res = mock_client.signup(
+        full_name="Morgan Stanley",
+        email="morgan@example.com",
+        password="Password123",
+    )
+    assert signup_res["status"] == "success"
+    assert "access_token" in signup_res
+    assert signup_res["user"]["email"] == "morgan@example.com"
+    token = signup_res["access_token"]
+
+    # Login
+    login_res = mock_client.login(
+        email="morgan@example.com",
+        password="Password123",
+    )
+    assert login_res["status"] == "success"
+    assert "access_token" in login_res
+
+    # Get Me
+    me_res = mock_client.get_me(token=token)
+    assert me_res["email"] == "morgan@example.com"
+
+    # Logout
+    logout_res = mock_client.logout(token=token)
+    assert logout_res["status"] == "success"
+
