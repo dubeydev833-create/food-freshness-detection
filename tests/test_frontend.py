@@ -57,6 +57,49 @@ def test_config_constants():
     assert "confidence" in FOOD_SAFETY_DISCLAIMER.lower()
 
 
+def test_clean_ui_no_academic_or_developer_info():
+    """Verify that academic, college, and developer references are completely removed from frontend components."""
+    from frontend.components.navbar import render_hero_header, render_connectivity_badge
+    from frontend.components.modals import render_backend_offline_alert
+    from frontend.config import APP_SUBTITLE, get_backend_url
+    from unittest.mock import patch
+
+    assert APP_SUBTITLE == "Smart Food Freshness Detection & Spoilage Prevention"
+    assert "College" not in APP_SUBTITLE
+
+    # Verify header renders without college / member info
+    with patch("streamlit.markdown") as mock_md:
+        render_hero_header()
+        header_html = mock_md.call_args[0][0]
+        assert "FreshCheck AI" in header_html
+        assert "Smart Food Freshness Detection & Spoilage Prevention" in header_html
+        assert "College" not in header_html
+        assert "Mini Project" not in header_html
+        assert "Member" not in header_html
+
+    # Verify connectivity badge is user-friendly
+    with patch("streamlit.markdown") as mock_md:
+        render_connectivity_badge({"status": "healthy"})
+        badge_html = mock_md.call_args[0][0]
+        assert "Service Operational" in badge_html
+        assert "FastAPI" not in badge_html
+        assert "Backend Online" not in badge_html
+
+        render_connectivity_badge({"status": "offline"})
+        badge_offline_html = mock_md.call_args[0][0]
+        assert "Service Offline" in badge_offline_html
+        assert "UI Mock Mode" not in badge_offline_html
+
+    # Verify offline alert contains no developer commands or member mentions
+    with patch("streamlit.markdown") as mock_md:
+        render_backend_offline_alert()
+        alert_html = mock_md.call_args[0][0]
+        assert "Service Temporarily Unavailable" in alert_html
+        assert "Member" not in alert_html
+        assert "uvicorn" not in alert_html
+        assert "Mock Mode" not in alert_html
+
+
 # ============================================================================
 # 2. API CLIENT TESTS
 # ============================================================================

@@ -43,21 +43,14 @@ def render_safety_disclaimer() -> None:
     )
 
 
-def render_backend_offline_alert(backend_url: str) -> None:
-    """Render helpful troubleshooting instructions when FastAPI backend is offline."""
+def render_backend_offline_alert(backend_url: str = "") -> None:
+    """Render user-friendly notification when analysis service is unreachable."""
     st.markdown(
-        f"""
+        """
         <div style="background: #FEF2F2; border: 1px solid #FECACA; border-left: 5px solid #EF4444; border-radius: 12px; padding: 1.2rem 1.4rem; margin: 1.2rem 0;">
-            <h4 style="color: #991B1B; margin: 0 0 0.5rem 0;">⚠️ FastAPI Backend Server Offline</h4>
-            <p style="color: #7F1D1D; font-size: 0.9rem; margin-bottom: 0.8rem;">
-                FreshCheck AI cannot connect to Member 3's backend at <code>{backend_url}</code>.
-            </p>
-            <div style="background: #FFFFFF; border: 1px solid #FCA5A5; border-radius: 8px; padding: 0.75rem 1rem; font-family: monospace; font-size: 0.85rem; color: #1E293B;">
-                # Launch Member 3's FastAPI backend in a separate terminal:<br/>
-                uvicorn backend.main:app --reload --port 8000
-            </div>
-            <p style="color: #7F1D1D; font-size: 0.82rem; margin-top: 0.8rem; margin-bottom: 0;">
-                💡 <em>Tip: You can toggle "UI Mock Mode" in the left sidebar for isolated interface development and demo presentations.</em>
+            <h4 style="color: #991B1B; margin: 0 0 0.5rem 0;">⚠️ Service Temporarily Unavailable</h4>
+            <p style="color: #7F1D1D; font-size: 0.9rem; margin-bottom: 0;">
+                The food freshness assessment service is currently unreachable. Please check your connection and try again shortly.
             </p>
         </div>
         """,

@@ -34,10 +34,10 @@ def render_history_view(
 
     # Fetch fresh history from backend
     try:
-        with st.spinner("Fetching historical scans from backend..."):
+        with st.spinner("Fetching historical scans..."):
             history = api_client.get_history()
     except BackendConnectionError:
-        st.error(f"⚠️ Could not connect to backend at {api_client.base_url} to fetch history.")
+        st.error("⚠️ Unable to connect to the analysis service to retrieve history.")
         history = []
     except Exception as exc:
         st.error(f"Failed to load history: {exc}")

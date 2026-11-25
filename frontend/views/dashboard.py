@@ -1,4 +1,4 @@
-"""Phase 3 — Home Dashboard View for FreshCheck AI."""
+"""Home Dashboard View for FreshCheck AI."""
 
 from typing import Any, Callable, Dict, List
 import pandas as pd
@@ -48,7 +48,7 @@ def render_dashboard_view(
 
     st.markdown("<div style='height: 1rem;'></div>", unsafe_allow_html=True)
 
-    # Real Metrics Cards (Phase 3 requirement: Use real history data from backend)
+    # Metrics Cards
     st.markdown("<h4 style='color: #0F172A; font-weight: 700; margin-bottom: 0.8rem;'>Inventory Freshness Overview</h4>", unsafe_allow_html=True)
     render_metrics_row(history)
 
@@ -79,12 +79,9 @@ def render_dashboard_view(
         confidence = item.get("confidence", 0.0)
         conf_pct = round(confidence * 100 if confidence <= 1.0 else confidence, 1)
         timestamp = item.get("timestamp", "Recent")
-        is_mock = item.get("_is_mock", False)
 
         badge_class = f"fc-badge-{pred_class.lower()}" if pred_class in ("Fresh", "Moderate", "Spoiled") else ""
         class_icon = CLASS_ICONS.get(pred_class, "•")
-
-        mock_tag = "<span style='font-size: 0.75rem; background: #FEF3C7; color: #92400E; padding: 2px 6px; border-radius: 4px; margin-left: 6px;'>TEST DATA</span>" if is_mock else ""
 
         temp = item.get("temperature_celsius")
         cond = item.get("storage_condition")
@@ -104,7 +101,7 @@ def render_dashboard_view(
                     </div>
                     <div>
                         <div style="font-weight: 700; color: #0F172A; font-size: 1rem;">
-                            {category} {mock_tag}
+                            {category}
                         </div>
                         <div style="font-size: 0.8rem; color: #64748B;">
                             {timestamp}{meta_display}

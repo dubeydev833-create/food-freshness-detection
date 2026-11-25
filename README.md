@@ -27,18 +27,16 @@ streamlit run frontend/app.py
 Open `http://localhost:8501` in your browser.
 
 ### 3. Backend Integration
-The frontend automatically connects to Member 3's FastAPI backend at `http://localhost:8000`.
+The frontend connects to the backend at `http://localhost:8000` (or the URL configured via `BACKEND_URL`).
 
 To run the full stack:
 ```bash
-# Terminal 1 — FastAPI Backend (Member 3)
+# Terminal 1 — FastAPI Backend
 uvicorn backend.main:app --host 0.0.0.0 --port 8000 --reload
 
-# Terminal 2 — Streamlit Frontend (Member 4)
+# Terminal 2 — Streamlit Frontend
 streamlit run frontend/app.py
 ```
-
-If the backend is not yet started, you can enable **"Isolated UI Mock Mode"** from the left sidebar to preview the UI layout and test workflows.
 
 ---
 

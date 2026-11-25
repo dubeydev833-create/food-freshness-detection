@@ -23,7 +23,6 @@ def render_results_view(
     probabilities = result.get("probabilities", {predicted_class: confidence})
     category = result.get("category", "Food Item")
     metadata = result.get("metadata", {})
-    is_mock = result.get("_is_mock", False)
 
     # Class-based styling
     color_accent = CLASS_COLORS.get(predicted_class, "#10B981")
@@ -32,18 +31,8 @@ def render_results_view(
 
     banner_class = f"fc-result-{predicted_class.lower()}"
 
-    # Top Results Hero Banner
-    mock_banner = ""
-    if is_mock:
-        mock_banner = """
-        <div style="background: #FEF3C7; color: #92400E; padding: 0.5rem 1rem; border-radius: 8px; margin-bottom: 1rem; font-weight: 600; font-size: 0.85rem; border: 1px solid #FDE68A;">
-            ⚠️ TEST DATA MODE: This result was generated in isolated UI mode because Member 3's backend was offline.
-        </div>
-        """
-
     st.markdown(
         f"""
-        {mock_banner}
         <div class="fc-result-banner {banner_class}">
             <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;">
                 <div>

@@ -168,9 +168,8 @@ def render_analyzer_view(
             st.warning("⚠️ Please provide an image before submitting.")
             return
 
-        with st.spinner("🤖 Communicating with Member 3's FastAPI backend for neural inference..."):
+        with st.spinner("🤖 Analyzing food item freshness..."):
             try:
-                # Phase 4 requirement: Send image and metadata to Member 3's POST /predict
                 response = api_client.predict(
                     image_bytes=image_bytes,
                     filename=image_filename,
@@ -186,15 +185,14 @@ def render_analyzer_view(
                 on_analysis_success(response, pil_image)
                 st.rerun()
 
-            except BackendConnectionError as exc:
+            except BackendConnectionError:
                 render_backend_offline_alert(api_client.base_url)
-                st.error(f"Connection Failed: {exc}")
-            except BackendTimeoutError as exc:
-                st.error(f"⏳ Request Timed Out: {exc}. The backend server took too long to process the image.")
+            except BackendTimeoutError:
+                st.error("⏳ Analysis timed out. Please try again.")
             except BackendAPIError as exc:
-                st.error(f"❌ Backend Error (HTTP {exc.status_code}): {exc.detail}")
+                st.error(f"❌ Analysis failed: {exc.detail}")
             except Exception as exc:
-                st.error(f"⚠️ Unexpected client error: {exc}")
+                st.error(f"⚠️ Unexpected error: {exc}")
 
     # Explicit Safety Disclaimer
     render_safety_disclaimer()

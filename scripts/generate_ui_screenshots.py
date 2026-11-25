@@ -1,7 +1,7 @@
 """Generate visual preview mockup images for FreshCheck AI UI documentation."""
 
 import os
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw
 
 
 def create_mockup(filename: str, title: str, subtitle: str, content_type: str):
@@ -12,10 +12,9 @@ def create_mockup(filename: str, title: str, subtitle: str, content_type: str):
 
     # Top Hero Banner (Green gradient)
     draw.rounded_rectangle([30, 25, width - 30, 140], radius=16, fill="#065F46")
-    draw.text((60, 45), f"🥗 FreshCheck AI — {title}", fill="#FFFFFF")
+    draw.text((60, 45), f"🥗 FreshCheck AI", fill="#FFFFFF")
     draw.text((60, 85), subtitle, fill="#D1FAE5")
-    draw.text((width - 320, 50), "College Mini Project · Member 4", fill="#A7F3D0")
-    draw.text((width - 320, 85), "FastAPI Backend Online · 12ms", fill="#FFFFFF")
+    draw.text((width - 240, 65), "🟢 Service Operational", fill="#FFFFFF")
 
     if content_type == "dashboard":
         # 4 KPI Metric Cards
@@ -37,7 +36,7 @@ def create_mockup(filename: str, title: str, subtitle: str, content_type: str):
 
         # Recent Scans Table Preview
         draw.rounded_rectangle([30, 310, width - 30, 710], radius=14, fill="#FFFFFF", outline="#E2E8F0", width=2)
-        draw.text((55, 335), "Recent Prediction History", fill="#0F172A")
+        draw.text((55, 335), "Recent Scan History", fill="#0F172A")
         
         sample_rows = [
             ("🍎 Fruits (Apple)", "2026-11-23 11:20", "🟢 FRESH", "94.2% Confidence", "#ECFDF5", "#065F46"),
@@ -71,7 +70,7 @@ def create_mockup(filename: str, title: str, subtitle: str, content_type: str):
 
         # Action Button
         draw.rounded_rectangle([mid_x + 55, 460, width - 55, 520], radius=8, fill="#10B981")
-        draw.text((mid_x + 180, 480), "🔍 Analyze Food Freshness (POST /predict)", fill="#FFFFFF")
+        draw.text((mid_x + 195, 480), "🔍 Analyze Food Freshness", fill="#FFFFFF")
 
         # Disclaimer
         draw.rounded_rectangle([30, 640, width - 30, 720], radius=10, fill="#FFFBEB", outline="#FDE68A", width=1)
@@ -94,7 +93,7 @@ def create_mockup(filename: str, title: str, subtitle: str, content_type: str):
         draw.text((55, 480), "• Storage Duration: 2.0 Days", fill="#334155")
 
         draw.rounded_rectangle([mid_x + 30, 295, width - 30, 560], radius=14, fill="#FFFFFF", outline="#E2E8F0", width=2)
-        draw.text((mid_x + 55, 320), "Plotly Class Probabilities Distribution", fill="#0F172A")
+        draw.text((mid_x + 55, 320), "Class Probabilities Distribution", fill="#0F172A")
         draw.rounded_rectangle([mid_x + 55, 360, mid_x + 55 + 450, 395], radius=6, fill="#10B981")
         draw.text((mid_x + 70, 370), "Fresh: 94.2%", fill="#FFFFFF")
         draw.rounded_rectangle([mid_x + 55, 415, mid_x + 55 + 60, 450], radius=6, fill="#F59E0B")
@@ -114,6 +113,6 @@ def create_mockup(filename: str, title: str, subtitle: str, content_type: str):
 
 
 if __name__ == "__main__":
-    create_mockup("dashboard_view.png", "Home Dashboard", "Live Inventory Freshness Statistics & Recent Scans", "dashboard")
+    create_mockup("dashboard_view.png", "Home Dashboard", "Smart Food Freshness Detection & Spoilage Prevention", "dashboard")
     create_mockup("analyzer_view.png", "Food Analyzer", "Multi-Modal Image Capture & Storage Metadata Inputs", "analyzer")
-    create_mockup("results_view.png", "Analysis Results", "Neural Spoilage Tiers, Plotly Distribution & Storage Guidelines", "results")
+    create_mockup("results_view.png", "Analysis Results", "Neural Spoilage Tiers, Probability Breakdown & Storage Guidelines", "results")

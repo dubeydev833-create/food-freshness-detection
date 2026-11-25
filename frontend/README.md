@@ -1,23 +1,15 @@
-# 🥗 FreshCheck AI — Frontend & UI/UX (Member 4)
+# 🥗 FreshCheck AI — Web Frontend Application
 
-A modern, responsive, and intuitive web interface for **FreshCheck AI**, built with **Streamlit**, **Plotly**, **Pillow**, and **Requests**.
-
----
-
-## 👥 College Project Role Division
-- **Member 1**: Model Training, Weights & Deep Learning Architecture (`.keras`)
-- **Member 2**: Computer Vision Preprocessing, Feature Extractors & Metadata Pipeline (`image_processing/`)
-- **Member 3**: FastAPI Backend Service & History Database Persistence (`POST /predict`, `GET /history`, etc.)
-- **Member 4 (Current Module)**: Complete Frontend, Visual Design System, UI/UX, Home Dashboard, Food Analyzer, Results View, Analytics, and Backend Integration.
+A modern, responsive, and intuitive web platform for **FreshCheck AI**, built with **Streamlit**, **Plotly**, **Pillow**, and **Requests**.
 
 ---
 
 ## 🎨 Visual Design System & Palette
 
-FreshCheck AI follows a clean, professional palette designed to elevate the project beyond a basic college assignment:
-- **Primary Emerald Green** (`#10B981` / `#059669` / `#ECFDF5`): Symbolizes freshness, vitality, and safe produce.
-- **Moderate Warning Amber** (`#F59E0B` / `#FFFBEB`): Highlights items nearing expiration or requiring prompt preparation.
-- **Spoiled Critical Red** (`#EF4444` / `#FEF2F2`): Unambiguous danger indicator for items unsafe to consume.
+FreshCheck AI follows a clean, professional palette designed for a polished user experience:
+- **Primary Emerald Green** (`#10B981` / `#059669` / `#ECFDF5`): Freshness, vitality, and safe produce.
+- **Moderate Warning Amber** (`#F59E0B` / `#FFFBEB`): Items nearing expiration or requiring prompt preparation.
+- **Spoiled Critical Red** (`#EF4444` / `#FEF2F2`): Items with visible spoilage or decay.
 - **Neutral Canvas** (`#F8FAFC` background, `#FFFFFF` cards, `#0F172A` headlines, `#E2E8F0` borders).
 - **Typography & Components**: Plus Jakarta Sans, rounded cards (`14px`), subtle drop shadows, interactive Plotly visualizations, live connectivity badges, and actionable storage advice.
 
@@ -40,27 +32,18 @@ streamlit run frontend/app.py
 ```
 The application will automatically open in your browser at `http://localhost:8501`.
 
-### 4. Connect to Member 3's FastAPI Backend
-By default, FreshCheck AI looks for Member 3's backend at `http://localhost:8000`.
+### 4. Backend Configuration
+By default, FreshCheck AI connects to the backend at `http://localhost:8000`.
 
-To run with Member 3's FastAPI server:
-```bash
-# Terminal 1 (FastAPI Backend)
-uvicorn backend.main:app --host 0.0.0.0 --port 8000 --reload
-
-# Terminal 2 (Streamlit Frontend)
-streamlit run frontend/app.py
-```
-
-You can also specify a custom backend URL via environment variable:
+To specify a custom backend location in production or deployment environments:
 ```bash
 # On Linux / macOS:
-export BACKEND_URL="http://192.168.1.50:8000"
+export BACKEND_URL="http://your-backend-host:8000"
 
 # On Windows PowerShell:
-$env:BACKEND_URL = "http://localhost:8000"
+$env:BACKEND_URL = "http://your-backend-host:8000"
 ```
-Or directly adjust the **FastAPI Backend URL** input field in the application's left sidebar settings.
+You may also configure `BACKEND_URL` in `.streamlit/secrets.toml`.
 
 ---
 
@@ -74,18 +57,18 @@ frontend/
 │   └── style.css             # High-end CSS (cards, hero banner, badges, status pills)
 ├── components/
 │   ├── __init__.py
-│   ├── navbar.py             # Top hero banner and live connectivity indicator
+│   ├── navbar.py             # Top hero banner and discreet service status indicator
 │   ├── metrics_cards.py      # Summary KPI cards (Total, Fresh, Moderate, Spoiled)
 │   ├── charts.py             # Plotly gauges, horizontal probability bars, donuts, timeline
 │   ├── recommendations.py    # Science-backed food storage actions per category & status
 │   └── modals.py             # Empty states, disclaimer alerts, offline guides
 ├── views/
 │   ├── __init__.py
-│   ├── dashboard.py          # Phase 3 Home Dashboard with real stats and recent scans
-│   ├── analyzer.py           # Phase 4 Food Analyzer with drag-and-drop & camera input
-│   ├── results.py            # Phase 5 Results display with probability graphs & disclaimer
-│   └── history.py            # Phase 6 Scan History & Analytics with interactive filters
-├── api_client.py             # HTTP client for Member 3 FastAPI with fallback mock mode
+│   ├── dashboard.py          # Home Dashboard with real stats and recent scans
+│   ├── analyzer.py           # Food Analyzer with drag-and-drop & camera input
+│   ├── results.py            # Results display with probability graphs & disclaimer
+│   └── history.py            # Scan History & Analytics with interactive filters
+├── api_client.py             # HTTP client for FastAPI backend integration
 ├── config.py                 # Application configuration, constants, and endpoints
 ├── requirements.txt          # Frontend dependencies
 ├── app.py                    # Main Streamlit application
@@ -94,13 +77,13 @@ frontend/
 
 ---
 
-## 🔌 API Contract with Member 3's FastAPI Backend
+## 🔌 API Endpoints Integration
 
-The frontend communicates with Member 3's backend via standard REST endpoints:
+The frontend communicates with the FastAPI backend via standard REST endpoints:
 
 ### 1. Health Probe
 - **Endpoint**: `GET /health`
-- **Response**: `{"status": "healthy", "service": "FreshCheck AI Backend"}`
+- **Response**: `{"status": "healthy"}`
 
 ### 2. Neural Freshness Prediction
 - **Endpoint**: `POST /predict`
@@ -141,17 +124,7 @@ The frontend communicates with Member 3's backend via standard REST endpoints:
 
 ---
 
-## 🛡️ Scientific Integrity & Food Safety Notice
+## 🛡️ Food Safety Notice
 
-FreshCheck AI implements an explicit, persistent safety disclaimer across the analyzer, results, and dashboard pages:
+FreshCheck AI implements an explicit safety disclaimer across the application:
 > **Important Food Safety Disclaimer**: Predictions are generated strictly by image-based computer vision analysis and cannot confirm bacterial food safety, internal pathogens (such as *Salmonella*, *Listeria*, or *E. coli*), or chemical toxins. Confidence scores measure visual classification certainty, not a food safety guarantee. Always inspect smell, texture, storage history, and packaging integrity before consuming food.
-
----
-
-## 🧪 Isolated UI Development Mode
-
-When Member 3's FastAPI backend is offline during interface design or presentation dry-runs:
-1. Open the left sidebar in the application.
-2. Check **"Isolated UI Mock Mode"**.
-3. FreshCheck AI will populate realistic test fixtures, with each record explicitly tagged `[TEST DATA]` and an amber banner stating mock mode is active.
-4. Uncheck to immediately resume live communication with Member 3's real FastAPI server.

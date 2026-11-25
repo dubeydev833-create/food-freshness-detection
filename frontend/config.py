@@ -1,29 +1,42 @@
 """Application Configuration for FreshCheck AI Frontend.
 
-Centralizes all endpoints, styling constants, classification classes,
-category definitions, and environmental parameters.
+Centralizes application constants, classifications, category definitions,
+environmental parameters, and backend resolution.
 """
 
 import os
 from typing import Dict, List, Tuple
 
+
+def get_backend_url() -> str:
+    """Retrieve backend URL from environment variables or Streamlit secrets."""
+    url = os.getenv("BACKEND_URL")
+    if not url:
+        try:
+            import streamlit as st
+            url = st.secrets.get("BACKEND_URL")
+        except Exception:
+            pass
+    return (url or "http://localhost:8000").rstrip("/")
+
+
 # App Information
 APP_NAME = "FreshCheck AI"
-APP_SUBTITLE = "Smart Food Freshness Detection & Spoilage Prevention System"
+APP_SUBTITLE = "Smart Food Freshness Detection & Spoilage Prevention"
 APP_VERSION = "1.0.0"
 APP_ICON = "🥗"
 
-# Backend Configuration
-DEFAULT_BACKEND_URL = os.getenv("BACKEND_URL", "http://localhost:8000").rstrip("/")
+# Backend Configuration (Environment / Secrets)
+DEFAULT_BACKEND_URL = get_backend_url()
 REQUEST_TIMEOUT_SECONDS = 15
 
 # API Endpoints
 API_HEALTH_ENDPOINT = "/health"
 API_PREDICT_ENDPOINT = "/predict"
 API_HISTORY_ENDPOINT = "/history"
-API_CLEAR_HISTORY_ENDPOINT = "/history"  # Typically DELETE /history
+API_CLEAR_HISTORY_ENDPOINT = "/history"
 
-# Food Categories (Strictly aligned with Member 2 & Member 3)
+# Food Categories
 SUPPORTED_CATEGORIES: List[str] = [
     "Fruits",
     "Vegetables",
@@ -99,7 +112,7 @@ PALETTE = {
     "text_body": "#334155",
 }
 
-# Explicit Food Safety Legal / Academic Disclaimer
+# Explicit Food Safety Disclaimer
 FOOD_SAFETY_DISCLAIMER = (
     "⚠️ **Important Food Safety Disclaimer**: FreshCheck AI provides optical classifications "
     "based strictly on computer vision image analysis. Image-based predictions cannot confirm food safety "
