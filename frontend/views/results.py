@@ -79,7 +79,7 @@ def render_results_view(
     col_left, col_right = st.columns([1, 1], gap="large")
 
     with col_left:
-        st.markdown("<h4 style='font-weight: 700; margin-bottom: 0.8rem; color: var(--fc-text-primary);'>Analyzed Sample & Storage Telemetry</h4>", unsafe_allow_html=True)
+        st.markdown("<h4 style='font-weight: 700; margin-bottom: 0.8rem; color: var(--fc-text-primary);'>Analyzed Produce Sample</h4>", unsafe_allow_html=True)
 
         if image is not None:
             st.image(image, caption=f"Analyzed {category} Sample", use_container_width=True)
@@ -89,7 +89,7 @@ def render_results_view(
             """
             <div class="fc-card" style="margin-top: 1rem; padding: 1.1rem 1.3rem;">
                 <div style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; color: var(--fc-text-muted); letter-spacing: 0.05em; margin-bottom: 0.6rem;">
-                    Storage Telemetry
+                    Sample Details
                 </div>
             """,
             unsafe_allow_html=True,
@@ -112,7 +112,7 @@ def render_results_view(
             elif dur_hours is not None:
                 st.markdown(f"⏱️ **Storage Duration**: {dur_hours} hours")
         else:
-            st.markdown("<span style='color: var(--fc-text-muted); font-size: 0.9rem;'>No optional environmental telemetry provided for this scan.</span>", unsafe_allow_html=True)
+            st.markdown(f"<span style='color: var(--fc-text-muted); font-size: 0.9rem;'>Optical surface assessment conducted for {cat_icon} {category}.</span>", unsafe_allow_html=True)
 
         st.markdown("</div>", unsafe_allow_html=True)
 

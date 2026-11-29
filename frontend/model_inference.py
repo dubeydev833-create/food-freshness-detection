@@ -93,18 +93,19 @@ def preprocess_image(
 
 def run_model_inference(
     image: Image.Image,
-    food_category: str,
+    food_category: Optional[str] = "Produce",
 ) -> Dict[str, Any]:
     """Execute food freshness prediction using the actual trained model.
 
     Args:
         image: Uploaded/captured PIL Image.
-        food_category: Selected produce category ('Apple', 'Banana', etc.).
+        food_category: Produce category ('Apple', 'Banana', etc. or 'Produce').
 
     Returns:
         Dict[str, Any]: Prediction results conforming strictly to binary schema.
     """
-    if food_category not in SUPPORTED_CATEGORIES:
+    cat_check = food_category or "Produce"
+    if cat_check not in SUPPORTED_CATEGORIES and cat_check not in ("Produce", "Food Item", "Fruits", "Vegetables"):
         return {
             "status": "error",
             "message": f"Unsupported food category '{food_category}'. Must be one of {SUPPORTED_CATEGORIES}.",

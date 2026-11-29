@@ -257,7 +257,8 @@ class FreshCheckAPIClient:
         Returns:
             Dict[str, Any]: Parsed backend prediction response conforming to contract.
         """
-        if category not in SUPPORTED_CATEGORIES:
+        cat_check = category or "Produce"
+        if cat_check not in SUPPORTED_CATEGORIES and cat_check not in ("Produce", "Food Item", "Fruits", "Vegetables"):
             raise ValueError(
                 f"Unsupported food category '{category}'. FreshCheck AI currently supports only: {SUPPORTED_CATEGORIES}"
             )
@@ -541,7 +542,8 @@ class MockFreshCheckClient(FreshCheckAPIClient):
         storage_duration_hours: Optional[float] = None,
         token: Optional[str] = None,
     ) -> Dict[str, Any]:
-        if category not in SUPPORTED_CATEGORIES:
+        cat_check = category or "Produce"
+        if cat_check not in SUPPORTED_CATEGORIES and cat_check not in ("Produce", "Food Item", "Fruits", "Vegetables"):
             raise ValueError(
                 f"Unsupported food category '{category}'. FreshCheck AI currently supports only: {SUPPORTED_CATEGORIES}"
             )

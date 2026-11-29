@@ -1,4 +1,8 @@
-"""Food Analyzer View for FreshCheck AI."""
+"""Food Analyzer View for FreshCheck AI.
+
+Simplified user-facing interface: captures or uploads food images and delivers
+direct binary freshness classifications without manual category selection or telemetry configuration.
+"""
 
 import io
 from typing import Any, Callable, Dict, Optional
@@ -15,26 +19,37 @@ from frontend.auth_utils import get_auth_token, get_current_user
 from frontend.components.modals import render_safety_disclaimer
 from frontend.config import (
     ALLOWED_IMAGE_EXTENSIONS,
-    CATEGORY_ICONS,
     MAX_IMAGE_SIZE_MB,
-    STORAGE_CONDITIONS,
     SUPPORTED_CATEGORIES,
 )
 from frontend.database import add_history_record
 from frontend.model_inference import run_model_inference
 
 
+def detect_produce_category(filename: Optional[str]) -> str:
+    """Infer produce category from filename if recognizable, defaulting to Produce."""
+    if not filename:
+        return "Produce"
+    fn = filename.lower()
+    for cat in ("Apple", "Banana", "Cucumber", "Orange", "Potato", "Tomato"):
+        if cat.lower() in fn:
+            return cat
+    return "Produce"
+
+
 def render_analyzer_view(
     api_client: FreshCheckAPIClient,
     on_analysis_success: Callable[[Dict[str, Any], Image.Image], None],
 ) -> None:
-    """Render the Food Analyzer page with image input and optional metadata fields."""
+    """Render the simplified Food Analyzer page with image input and live preview."""
     st.markdown(
         """
         <div style="margin-bottom: 1.2rem;">
-            <h2 style="font-weight: 800; margin-bottom: 0.2rem; color: var(--fc-text-primary);">🔬 Food Freshness Analyzer</h2>
+            <h2 style="font-weight: 800; margin-bottom: 0.2rem; color: var(--fc-text-primary);">
+                🔬 Food Freshness Analyzer
+            </h2>
             <p style="color: var(--fc-text-muted); font-size: 0.95rem; margin-top: 0;">
-                Capture or upload an image of your fruit or vegetable sample, calibrate optional storage telemetry, and receive real-time neural classification.
+                Capture or upload an image of your fruit or vegetable sample to receive real-time neural freshness classification.
             </p>
         </div>
         """,
@@ -53,10 +68,13 @@ def render_analyzer_view(
     image_filename = "food_scan.jpg"
     pil_image: Optional[Image.Image] = None
 
-    col_img, col_meta = st.columns([1, 1], gap="large")
+    col_upload, col_preview = st.columns([1, 1], gap="large")
 
-    with col_img:
-        st.markdown("<h4 style='font-weight: 700; margin-bottom: 0.6rem; color: var(--fc-text-primary);'>1. Food Image</h4>", unsafe_allow_html=True)
+    with col_upload:
+        st.markdown(
+            "<h4 style='font-weight: 700; margin-bottom: 0.6rem; color: var(--fc-text-primary);'>Upload or Capture Food Image</h4>",
+            unsafe_allow_html=True,
+        )
 
         if "Upload" in input_method:
             uploaded_file = st.file_uploader(
@@ -85,73 +103,32 @@ def render_analyzer_view(
                 except Exception:
                     st.error("Captured frame could not be decoded. Please retry.")
 
-        # Preview container
-        if pil_image is not None:
-            st.image(pil_image, caption=f"Selected: {image_filename} ({pil_image.size[0]}x{pil_image.size[1]}px)", use_container_width=True)
-            st.success("✅ Image validated & ready for analysis")
-        else:
-            st.info("💡 Please upload an image or capture via camera to continue.")
-
-    with col_meta:
-        st.markdown("<h4 style='font-weight: 700; margin-bottom: 0.6rem; color: var(--fc-text-primary);'>2. Food Category & Telemetry</h4>", unsafe_allow_html=True)
-
-        # 1. Food Category Dropdown (Required)
-        category_options = SUPPORTED_CATEGORIES
-        selected_category = st.selectbox(
-            "Food Category *",
-            options=category_options,
-            format_func=lambda x: f"{CATEGORY_ICONS.get(x, '🥗')} {x}",
-            help="Select produce variety (Apple, Banana, Cucumber, Orange, Potato, Tomato) to calibrate freshness assessment.",
+    with col_preview:
+        st.markdown(
+            "<h4 style='font-weight: 700; margin-bottom: 0.6rem; color: var(--fc-text-primary);'>Image Preview & Validation</h4>",
+            unsafe_allow_html=True,
         )
 
-        st.markdown("<hr style='margin: 1rem 0; border: none; border-top: 1px solid var(--fc-border);'/>", unsafe_allow_html=True)
-        st.markdown("<div style='font-size: 0.85rem; font-weight: 700; text-transform: uppercase; color: var(--fc-text-muted); letter-spacing: 0.05em; margin-bottom: 0.6rem;'>Optional Storage Conditions</div>", unsafe_allow_html=True)
-
-        # 2. Optional Temperature Input
-        specify_temp = st.checkbox("Specify storage / ambient temperature", value=False)
-        temperature_val: Optional[float] = None
-        if specify_temp:
-            temperature_val = st.number_input(
-                "Temperature (°C)",
-                min_value=-30.0,
-                max_value=55.0,
-                value=4.0,
-                step=0.5,
-                format="%.1f",
-                help="Observed refrigerator or ambient storage temperature.",
+        if pil_image is not None:
+            st.image(
+                pil_image,
+                caption=f"Selected: {image_filename} ({pil_image.size[0]}x{pil_image.size[1]}px)",
+                use_container_width=True,
             )
-
-        # 3. Optional Storage Condition
-        specify_cond = st.checkbox("Specify storage environment", value=False)
-        storage_cond_val: Optional[str] = None
-        if specify_cond:
-            storage_cond_val = st.selectbox(
-                "Storage Condition",
-                options=STORAGE_CONDITIONS,
-                index=0,
+            st.success("✅ Image validated & ready for analysis")
+        else:
+            st.markdown(
+                """
+                <div class="fc-card" style="padding: 3rem 1.5rem; text-align: center; border: 2px dashed var(--fc-border); background: transparent; border-radius: 10px;">
+                    <div style="font-size: 2.6rem; margin-bottom: 0.5rem;">🥗</div>
+                    <div style="font-weight: 600; font-size: 1rem; color: var(--fc-text-primary); margin-bottom: 0.2rem;">No Image Loaded</div>
+                    <div style="font-size: 0.85rem; color: var(--fc-text-muted);">
+                        Upload a photo or capture via camera to preview here.
+                    </div>
+                </div>
+                """,
+                unsafe_allow_html=True,
             )
-
-        # 4. Optional Storage Duration
-        specify_dur = st.checkbox("Specify storage duration", value=False)
-        duration_days: Optional[float] = None
-        duration_hours: Optional[float] = None
-        if specify_dur:
-            dur_col1, dur_col2 = st.columns([2, 1])
-            with dur_col1:
-                dur_number = st.number_input(
-                    "Duration",
-                    min_value=0.1,
-                    max_value=365.0,
-                    value=2.0,
-                    step=0.5,
-                )
-            with dur_col2:
-                dur_unit = st.selectbox("Unit", options=["Days", "Hours"])
-
-            if dur_unit == "Days":
-                duration_days = float(dur_number)
-            else:
-                duration_hours = float(dur_number)
 
     st.markdown("<hr style='margin: 1.5rem 0; border: none; border-top: 1px solid var(--fc-border);'/>", unsafe_allow_html=True)
 
@@ -172,13 +149,7 @@ def render_analyzer_view(
             st.warning("⚠️ Please provide an image before submitting.")
             return
 
-        # Frontend validation: restrict exclusively to supported produce categories
-        if selected_category not in SUPPORTED_CATEGORIES:
-            st.error(
-                f"❌ Unsupported category '{selected_category}'. "
-                f"FreshCheck AI currently supports only: {', '.join(SUPPORTED_CATEGORIES)}."
-            )
-            return
+        detected_category = detect_produce_category(image_filename)
 
         st.session_state["is_analyzing"] = True
         token = get_auth_token()
@@ -191,16 +162,12 @@ def render_analyzer_view(
                 response = api_client.predict(
                     image_bytes=image_bytes,
                     filename=image_filename,
-                    category=selected_category,
-                    temperature_celsius=temperature_val,
-                    storage_condition=storage_cond_val,
-                    storage_duration_days=duration_days,
-                    storage_duration_hours=duration_hours,
+                    category=detected_category,
                     token=token,
                 )
             except BackendConnectionError:
                 # Backend server is offline; run direct machine learning inference locally
-                local_inf = run_model_inference(pil_image, selected_category)
+                local_inf = run_model_inference(pil_image, detected_category)
 
                 if local_inf.get("status") == "model_unavailable":
                     st.session_state["is_analyzing"] = False
@@ -233,12 +200,9 @@ def render_analyzer_view(
                         "predicted_class": local_inf["predicted_class"],
                         "confidence": local_inf["confidence"],
                         "probabilities": local_inf["probabilities"],
-                        "category": selected_category,
+                        "category": detected_category,
                         "metadata": {
-                            "temperature_celsius": temperature_val,
-                            "storage_condition": storage_cond_val,
-                            "storage_duration_days": duration_days,
-                            "storage_duration_hours": duration_hours,
+                            "category": detected_category,
                         },
                     }
 
@@ -260,18 +224,14 @@ def render_analyzer_view(
                 current_user = get_current_user()
                 user_id = current_user.get("id", 1) if current_user else 1
 
-                notes = None
-                if temperature_val is not None or storage_cond_val:
-                    notes = f"Temp: {temperature_val}°C, Env: {storage_cond_val}"
-
                 try:
                     add_history_record(
                         user_id=user_id,
-                        food_category=selected_category,
+                        food_category=detected_category,
                         prediction_result=response["predicted_class"],
                         confidence=response["confidence"],
                         image_filename=image_filename,
-                        notes=notes,
+                        notes="Optical surface scan",
                     )
                 except Exception:
                     pass
