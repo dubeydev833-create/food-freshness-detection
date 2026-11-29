@@ -1,7 +1,8 @@
 """Food Analyzer View for FreshCheck AI.
 
-Simplified user-facing interface: captures or uploads food images and delivers
-direct binary freshness classifications without manual category selection or telemetry configuration.
+Focused, streamlined user interface for AI produce freshness detection.
+Exclusively accepts image input (Upload / Live Camera) and delivers real-time
+Fresh vs. Spoiled neural classifications without manual category selection or telemetry.
 """
 
 import io
@@ -17,17 +18,13 @@ from frontend.api_client import (
 )
 from frontend.auth_utils import get_auth_token, get_current_user
 from frontend.components.modals import render_safety_disclaimer
-from frontend.config import (
-    ALLOWED_IMAGE_EXTENSIONS,
-    MAX_IMAGE_SIZE_MB,
-    SUPPORTED_CATEGORIES,
-)
+from frontend.config import ALLOWED_IMAGE_EXTENSIONS, MAX_IMAGE_SIZE_MB
 from frontend.database import add_history_record
 from frontend.model_inference import run_model_inference
 
 
 def detect_produce_category(filename: Optional[str]) -> str:
-    """Infer produce category from filename if recognizable, defaulting to Produce."""
+    """Infer produce category from image filename if recognized, defaulting to Produce."""
     if not filename:
         return "Produce"
     fn = filename.lower()
@@ -41,46 +38,45 @@ def render_analyzer_view(
     api_client: FreshCheckAPIClient,
     on_analysis_success: Callable[[Dict[str, Any], Image.Image], None],
 ) -> None:
-    """Render the simplified Food Analyzer page with image input and live preview."""
-    st.markdown(
-        """
-        <div style="margin-bottom: 1.2rem;">
-            <h2 style="font-weight: 800; margin-bottom: 0.2rem; color: var(--fc-text-primary);">
-                🔬 Food Freshness Analyzer
-            </h2>
-            <p style="color: var(--fc-text-muted); font-size: 0.95rem; margin-top: 0;">
-                Capture or upload an image of your fruit or vegetable sample to receive real-time neural freshness classification.
-            </p>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
+    """Render the full-width Food Freshness Analyzer page."""
+    # Centered container for professional SaaS presentation
+    _, main_col, _ = st.columns([0.3, 4.4, 0.3])
 
-    # Input method selection: File Upload vs Camera
-    input_method = st.radio(
-        "Select Image Input Mode",
-        options=["📁 Upload Image File", "📷 Live Camera Capture"],
-        horizontal=True,
-        label_visibility="collapsed",
-    )
-
-    image_bytes: Optional[bytes] = None
-    image_filename = "food_scan.jpg"
-    pil_image: Optional[Image.Image] = None
-
-    col_upload, col_preview = st.columns([1, 1], gap="large")
-
-    with col_upload:
+    with main_col:
         st.markdown(
-            "<h4 style='font-weight: 700; margin-bottom: 0.6rem; color: var(--fc-text-primary);'>Upload or Capture Food Image</h4>",
+            """
+            <div style="margin-bottom: 1.5rem;">
+                <h2 style="font-weight: 800; margin-bottom: 0.3rem; color: var(--fc-text-primary);">
+                    🔬 Food Freshness Analyzer
+                </h2>
+                <p style="color: var(--fc-text-muted); font-size: 0.95rem; margin-top: 0; line-height: 1.5;">
+                    Upload or capture a photo of your produce sample to run instantaneous computer vision freshness assessment.
+                </p>
+            </div>
+            """,
             unsafe_allow_html=True,
         )
 
+        # Input method selector: Upload vs Camera
+        input_method = st.radio(
+            "Select Image Input Mode",
+            options=["📁 Upload Image File", "📷 Live Camera Capture"],
+            horizontal=True,
+            label_visibility="collapsed",
+        )
+
+        image_bytes: Optional[bytes] = None
+        image_filename = "food_scan.jpg"
+        pil_image: Optional[Image.Image] = None
+
+        st.markdown("<div style='height: 0.5rem;'></div>", unsafe_allow_html=True)
+
+        # Full-width Food Image Area
         if "Upload" in input_method:
             uploaded_file = st.file_uploader(
-                "Upload a high-resolution food photo",
+                "Choose a high-resolution produce photo (JPG, PNG, WEBP)",
                 type=ALLOWED_IMAGE_EXTENSIONS,
-                help=f"Supported formats: JPG, PNG, WEBP. Max size: {MAX_IMAGE_SIZE_MB}MB.",
+                help=f"Supported image formats: JPG, PNG, WEBP. Maximum file size: {MAX_IMAGE_SIZE_MB}MB.",
             )
             if uploaded_file is not None:
                 file_size_mb = uploaded_file.size / (1024 * 1024)
@@ -92,51 +88,32 @@ def render_analyzer_view(
                     try:
                         pil_image = Image.open(io.BytesIO(image_bytes))
                     except Exception:
-                        st.error("Uploaded file could not be read as an image. Please try another file.")
+                        st.error("Uploaded file could not be decoded as an image. Please choose another file.")
         else:
-            camera_file = st.camera_input("Take a photo of the food item")
+            camera_file = st.camera_input("Take a photo of the produce sample")
             if camera_file is not None:
                 image_bytes = camera_file.getvalue()
                 image_filename = "camera_capture.jpg"
                 try:
                     pil_image = Image.open(io.BytesIO(image_bytes))
                 except Exception:
-                    st.error("Captured frame could not be decoded. Please retry.")
+                    st.error("Captured frame could not be read. Please try again.")
 
-    with col_preview:
-        st.markdown(
-            "<h4 style='font-weight: 700; margin-bottom: 0.6rem; color: var(--fc-text-primary);'>Image Preview & Validation</h4>",
-            unsafe_allow_html=True,
-        )
-
+        # Large Clean Image Preview Area
         if pil_image is not None:
+            st.markdown("<div style='height: 0.6rem;'></div>", unsafe_allow_html=True)
             st.image(
                 pil_image,
-                caption=f"Selected: {image_filename} ({pil_image.size[0]}x{pil_image.size[1]}px)",
+                caption=f"Selected: {image_filename} ({pil_image.size[0]} × {pil_image.size[1]}px)",
                 use_container_width=True,
             )
             st.success("✅ Image validated & ready for analysis")
-        else:
-            st.markdown(
-                """
-                <div class="fc-card" style="padding: 3rem 1.5rem; text-align: center; border: 2px dashed var(--fc-border); background: transparent; border-radius: 10px;">
-                    <div style="font-size: 2.6rem; margin-bottom: 0.5rem;">🥗</div>
-                    <div style="font-weight: 600; font-size: 1rem; color: var(--fc-text-primary); margin-bottom: 0.2rem;">No Image Loaded</div>
-                    <div style="font-size: 0.85rem; color: var(--fc-text-muted);">
-                        Upload a photo or capture via camera to preview here.
-                    </div>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
 
-    st.markdown("<hr style='margin: 1.5rem 0; border: none; border-top: 1px solid var(--fc-border);'/>", unsafe_allow_html=True)
+        st.markdown("<div style='height: 0.8rem;'></div>", unsafe_allow_html=True)
 
-    # Submission Action
-    is_busy = st.session_state.get("is_analyzing", False)
+        # Full-Width Analyze Button
+        is_busy = st.session_state.get("is_analyzing", False)
 
-    col_submit, _ = st.columns([1, 1])
-    with col_submit:
         analyze_clicked = st.button(
             "🔍 Analyze Food Freshness",
             type="primary",
@@ -144,103 +121,103 @@ def render_analyzer_view(
             disabled=(image_bytes is None or is_busy),
         )
 
-    if analyze_clicked and not is_busy:
-        if image_bytes is None or pil_image is None:
-            st.warning("⚠️ Please provide an image before submitting.")
-            return
-
-        detected_category = detect_produce_category(image_filename)
-
-        st.session_state["is_analyzing"] = True
-        token = get_auth_token()
-
-        with st.spinner("🤖 Evaluating surface optical features and spoilage patterns..."):
-            response: Optional[Dict[str, Any]] = None
-
-            # First, attempt inference via FastAPI backend
-            try:
-                response = api_client.predict(
-                    image_bytes=image_bytes,
-                    filename=image_filename,
-                    category=detected_category,
-                    token=token,
-                )
-            except BackendConnectionError:
-                # Backend server is offline; run direct machine learning inference locally
-                local_inf = run_model_inference(pil_image, detected_category)
-
-                if local_inf.get("status") == "model_unavailable":
-                    st.session_state["is_analyzing"] = False
-                    st.markdown(
-                        f"""
-                        <div style="background: rgba(245, 158, 11, 0.1); border: 1px solid #F59E0B; border-radius: 8px; padding: 1.2rem; margin: 1rem 0;">
-                            <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;">
-                                <span style="font-size: 1.3rem;">⚠️</span>
-                                <h4 style="color: #F59E0B; margin: 0; font-weight: 700;">Trained Model Weights Not Found</h4>
-                            </div>
-                            <p style="color: var(--fc-text-body); margin: 0; font-size: 0.92rem; line-height: 1.5;">
-                                FreshCheck AI enforces strict machine learning integrity and will not fabricate artificial or simulated predictions.
-                                No trained model file was detected in the <code>models/</code> directory.
-                            </p>
-                            <div style="margin-top: 0.8rem; font-size: 0.85rem; color: var(--fc-text-muted);">
-                                <strong>To enable live neural network inference:</strong> Place your trained deep learning weights file at 
-                                <code>models/freshcheck_model.keras</code> or <code>models/best_model.h5</code>.
-                            </div>
-                        </div>
-                        """,
-                        unsafe_allow_html=True,
-                    )
-                    return
-                elif local_inf.get("status") == "error":
-                    st.session_state["is_analyzing"] = False
-                    st.error(f"❌ Local model inference error: {local_inf.get('message')}")
-                    return
-                else:
-                    response = {
-                        "predicted_class": local_inf["predicted_class"],
-                        "confidence": local_inf["confidence"],
-                        "probabilities": local_inf["probabilities"],
-                        "category": detected_category,
-                        "metadata": {
-                            "category": detected_category,
-                        },
-                    }
-
-            except BackendTimeoutError:
-                st.session_state["is_analyzing"] = False
-                st.error("⏳ Analysis request timed out. Please try again.")
-                return
-            except BackendAPIError as exc:
-                st.session_state["is_analyzing"] = False
-                st.error(f"❌ Analysis failed: {exc.detail}")
-                return
-            except Exception as exc:
-                st.session_state["is_analyzing"] = False
-                st.error(f"⚠️ Unexpected error: {exc}")
+        if analyze_clicked and not is_busy:
+            if image_bytes is None or pil_image is None:
+                st.warning("⚠️ Please upload an image or capture via camera before analyzing.")
                 return
 
-            if response is not None:
-                # Save evaluation to SQLite database
-                current_user = get_current_user()
-                user_id = current_user.get("id", 1) if current_user else 1
+            detected_category = detect_produce_category(image_filename)
+            st.session_state["is_analyzing"] = True
+            token = get_auth_token()
 
+            with st.spinner("🤖 Evaluating surface optical features and spoilage patterns..."):
+                response: Optional[Dict[str, Any]] = None
+
+                # 1. Attempt inference via FastAPI backend
                 try:
-                    add_history_record(
-                        user_id=user_id,
-                        food_category=detected_category,
-                        prediction_result=response["predicted_class"],
-                        confidence=response["confidence"],
-                        image_filename=image_filename,
-                        notes="Optical surface scan",
+                    response = api_client.predict(
+                        image_bytes=image_bytes,
+                        filename=image_filename,
+                        category=detected_category,
+                        token=token,
                     )
-                except Exception:
-                    pass
+                except BackendConnectionError:
+                    # 2. Backend server is offline; run direct machine learning inference locally
+                    local_inf = run_model_inference(pil_image, detected_category)
 
-                st.session_state["last_image"] = pil_image
-                st.session_state["last_filename"] = image_filename
-                st.session_state["is_analyzing"] = False
-                on_analysis_success(response, pil_image)
-                st.rerun()
+                    if local_inf.get("status") == "model_unavailable":
+                        st.session_state["is_analyzing"] = False
+                        st.markdown(
+                            f"""
+                            <div style="background: rgba(245, 158, 11, 0.1); border: 1px solid #F59E0B; border-radius: 8px; padding: 1.2rem; margin: 1.2rem 0;">
+                                <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;">
+                                    <span style="font-size: 1.3rem;">⚠️</span>
+                                    <h4 style="color: #F59E0B; margin: 0; font-weight: 700;">Trained Model Weights Not Found</h4>
+                                </div>
+                                <p style="color: var(--fc-text-body); margin: 0; font-size: 0.92rem; line-height: 1.5;">
+                                    FreshCheck AI enforces strict machine learning integrity and will not fabricate artificial or simulated predictions.
+                                    No trained model file was detected in the <code>models/</code> directory.
+                                </p>
+                                <div style="margin-top: 0.8rem; font-size: 0.85rem; color: var(--fc-text-muted);">
+                                    <strong>To enable live neural network inference:</strong> Place your trained deep learning weights file at 
+                                    <code>models/freshcheck_model.keras</code> or <code>models/best_model.h5</code>.
+                                </div>
+                            </div>
+                            """,
+                            unsafe_allow_html=True,
+                        )
+                        return
+                    elif local_inf.get("status") == "error":
+                        st.session_state["is_analyzing"] = False
+                        st.error(f"❌ Local model inference error: {local_inf.get('message')}")
+                        return
+                    else:
+                        response = {
+                            "predicted_class": local_inf["predicted_class"],
+                            "confidence": local_inf["confidence"],
+                            "probabilities": local_inf["probabilities"],
+                            "category": detected_category,
+                            "metadata": {
+                                "category": detected_category,
+                            },
+                        }
 
-    # Explicit Safety Disclaimer
-    render_safety_disclaimer()
+                except BackendTimeoutError:
+                    st.session_state["is_analyzing"] = False
+                    st.error("⏳ Analysis request timed out. Please try again.")
+                    return
+                except BackendAPIError as exc:
+                    st.session_state["is_analyzing"] = False
+                    st.error(f"❌ Analysis failed: {exc.detail}")
+                    return
+                except Exception as exc:
+                    st.session_state["is_analyzing"] = False
+                    st.error(f"⚠️ Unexpected error: {exc}")
+                    return
+
+                if response is not None:
+                    # Save evaluation to SQLite database
+                    current_user = get_current_user()
+                    user_id = current_user.get("id", 1) if current_user else 1
+
+                    try:
+                        add_history_record(
+                            user_id=user_id,
+                            food_category=detected_category,
+                            prediction_result=response["predicted_class"],
+                            confidence=response["confidence"],
+                            image_filename=image_filename,
+                            notes="Optical surface scan",
+                        )
+                    except Exception:
+                        pass
+
+                    st.session_state["last_image"] = pil_image
+                    st.session_state["last_filename"] = image_filename
+                    st.session_state["is_analyzing"] = False
+                    on_analysis_success(response, pil_image)
+                    st.rerun()
+
+        # Explicit Safety Disclaimer
+        st.markdown("<div style='height: 1.2rem;'></div>", unsafe_allow_html=True)
+        render_safety_disclaimer()
