@@ -33,7 +33,7 @@ def render_history_view(
                 📋 Produce Scan History
             </h2>
             <p style="color: var(--fc-text-muted); font-size: 0.95rem; margin-top: 0;">
-                Personalized scan logs, binary evaluations, confidence records, and storage conditions.
+                Personalized scan logs, binary evaluations, confidence scores, and quality records.
             </p>
         </div>
         """,

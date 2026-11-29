@@ -75,7 +75,7 @@ def render_results_view(
 
     st.markdown("<div style='height: 1rem;'></div>", unsafe_allow_html=True)
 
-    # Main Analysis Split: Image & Telemetry vs Plotly Visualizations
+    # Main Analysis Split: Image & Sample Details vs Plotly Visualizations
     col_left, col_right = st.columns([1, 1], gap="large")
 
     with col_left:
