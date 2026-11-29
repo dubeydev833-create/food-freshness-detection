@@ -26,3 +26,8 @@ Thumbs.db
 # Model weights
 *.keras
 *.h5
+
+# Local SQLite databases
+*.db
+data/*.db
+

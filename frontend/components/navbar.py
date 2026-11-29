@@ -63,7 +63,7 @@ def render_top_navbar(
     theme switcher (Light/Dark mode), and user profile or auth action.
 
     Args:
-        current_page: Currently active page identifier ('Dashboard', 'Analyzer', 'Results', 'History', 'Auth').
+        current_page: Currently active page identifier ('Dashboard', 'Analyzer', 'Results', 'Analytics', 'History', 'Auth').
         on_navigate: Callback invoked with destination page name.
         on_toggle_theme: Optional callback for theme toggle.
         on_auth_click: Optional callback to open Sign In / Sign Up view.
@@ -73,13 +73,13 @@ def render_top_navbar(
     theme_btn_label = "☀️ Light" if active_theme == "dark" else "🌙 Dark"
 
     with st.container():
-        col_logo, col_nav, col_theme, col_user = st.columns([3.0, 4.2, 1.3, 2.5], vertical_alignment="center")
+        col_logo, col_nav, col_theme, col_user = st.columns([2.6, 5.2, 1.2, 2.0], vertical_alignment="center")
 
         with col_logo:
             st.markdown(get_brand_logo_html(size_rem=1.28, show_tagline=False), unsafe_allow_html=True)
 
         with col_nav:
-            c_home, c_ana, c_hist = st.columns([1, 1.2, 1.2])
+            c_home, c_ana, c_analytics, c_hist = st.columns([1, 1.1, 1.2, 1])
             with c_home:
                 home_type = "primary" if current_page == "Dashboard" else "secondary"
                 if st.button("🏠 Home", key="nav_btn_home", use_container_width=True, type=home_type):
@@ -92,9 +92,15 @@ def render_top_navbar(
                     on_navigate("Analyzer")
                     st.rerun()
 
+            with c_analytics:
+                analytics_type = "primary" if current_page == "Analytics" else "secondary"
+                if st.button("📊 Analytics", key="nav_btn_analytics", use_container_width=True, type=analytics_type):
+                    on_navigate("Analytics")
+                    st.rerun()
+
             with c_hist:
                 hist_type = "primary" if current_page == "History" else "secondary"
-                if st.button("📊 Analytics", key="nav_btn_hist", use_container_width=True, type=hist_type):
+                if st.button("📋 History", key="nav_btn_hist", use_container_width=True, type=hist_type):
                     on_navigate("History")
                     st.rerun()
 
@@ -114,32 +120,24 @@ def render_top_navbar(
                 with c_pill:
                     st.markdown(
                         f"""
-                        <div style="display: flex; align-items: center; gap: 0.4rem; padding: 0.35rem 0.6rem;
-                                    background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.3);
-                                    border-radius: 9999px; font-size: 0.82rem; font-weight: 600; color: #10B981;
-                                    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-                            <span>👤</span>
+                        <div class="fc-user-pill" title="{user.get('email', '')}">
+                            <span style="font-size: 0.8rem;">👤</span>
                             <span>{user_name}</span>
                         </div>
                         """,
                         unsafe_allow_html=True,
                     )
                 with c_out:
-                    if st.button("Logout", key="nav_btn_logout", use_container_width=True, type="secondary"):
+                    if st.button("Logout", key="btn_logout_top", type="secondary", use_container_width=True):
                         if on_logout:
                             on_logout()
                         st.rerun()
             else:
-                auth_type = "primary" if current_page == "Auth" else "secondary"
-                if st.button("🔑 Sign In", key="nav_btn_signin", use_container_width=True, type=auth_type):
+                if st.button("🔑 Sign In", key="btn_signin_top", type="primary", use_container_width=True):
                     if on_auth_click:
                         on_auth_click()
                     else:
                         on_navigate("Auth")
                     st.rerun()
 
-    # Subtle divider below top navigation
-    st.markdown(
-        "<hr style='margin: 0.6rem 0 1.2rem 0; border: none; border-top: 1px solid var(--fc-border, #E2E8F0);'/>",
-        unsafe_allow_html=True,
-    )
+    st.markdown("<hr class='fc-divider'/>", unsafe_allow_html=True)

@@ -547,7 +547,7 @@ class MockFreshCheckClient(FreshCheckAPIClient):
             )
 
         simulated_class = "Fresh"
-        probs = {"Fresh": 0.9250, "Moderate": 0.0550, "Spoiled": 0.0200}
+        probs = {"Fresh": 0.9450, "Spoiled": 0.0550}
         record = {
             "id": f"scan_{len(self._mock_history) + 1:03d}",
             "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),

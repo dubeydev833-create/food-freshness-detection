@@ -46,6 +46,7 @@ from frontend.theme import (
     get_theme_css,
     toggle_theme,
 )
+from frontend.views.analytics import render_analytics_view
 from frontend.views.analyzer import render_analyzer_view
 from frontend.views.auth import render_auth_view
 from frontend.views.dashboard import render_dashboard_view
@@ -125,7 +126,8 @@ def main() -> None:
         nav_options = [
             "🏠 Home Dashboard",
             "🔬 Food Analyzer",
-            "📊 History & Analytics",
+            "📊 Dataset Analytics",
+            "📋 Scan History",
         ]
 
         current_page = st.session_state["current_page"]
@@ -133,7 +135,8 @@ def main() -> None:
             "Dashboard": 0,
             "Analyzer": 1,
             "Results": 1,
-            "History": 2,
+            "Analytics": 2,
+            "History": 3,
         }
         active_idx = page_index_map.get(current_page, 0)
 
@@ -151,7 +154,10 @@ def main() -> None:
         elif selected_nav == "🔬 Food Analyzer" and current_page not in ("Analyzer", "Results"):
             st.session_state["current_page"] = "Analyzer"
             st.rerun()
-        elif selected_nav == "📊 History & Analytics" and current_page != "History":
+        elif selected_nav == "📊 Dataset Analytics" and current_page != "Analytics":
+            st.session_state["current_page"] = "Analytics"
+            st.rerun()
+        elif selected_nav == "📋 Scan History" and current_page != "History":
             st.session_state["current_page"] = "History"
             st.rerun()
 
@@ -218,12 +224,16 @@ def main() -> None:
         def go_to_analyzer() -> None:
             st.session_state["current_page"] = "Analyzer"
 
+        def go_to_analytics() -> None:
+            st.session_state["current_page"] = "Analytics"
+
         def go_to_history() -> None:
             st.session_state["current_page"] = "History"
 
         render_dashboard_view(
             history=history_data,
             on_navigate_analyzer=go_to_analyzer,
+            on_navigate_analytics=go_to_analytics,
             on_navigate_history=go_to_history,
         )
 
@@ -260,6 +270,12 @@ def main() -> None:
                 on_view_history=on_view_history,
             )
 
+    elif page == "Analytics":
+        def go_to_analyzer_from_analytics() -> None:
+            st.session_state["current_page"] = "Analyzer"
+
+        render_analytics_view(on_navigate_analyzer=go_to_analyzer_from_analytics)
+
     elif page == "History":
         def go_to_analyzer_from_history() -> None:
             st.session_state["current_page"] = "Analyzer"
@@ -267,11 +283,11 @@ def main() -> None:
         render_history_view(api_client=client, on_navigate_analyzer=go_to_analyzer_from_history)
 
     elif page == "Auth":
-        def on_auth_success(user_data: Dict[str, Any]) -> None:
+        def on_auth_success(*args: Any, **kwargs: Any) -> None:
             st.session_state["current_page"] = "Dashboard"
             st.rerun()
 
-        render_auth_view(api_client=client, on_auth_success=on_auth_success)
+        render_auth_view(api_client=client, on_login_success=on_auth_success)
 
 
 if __name__ == "__main__":

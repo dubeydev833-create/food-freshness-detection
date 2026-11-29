@@ -1,11 +1,12 @@
-"""Application Configuration for FreshCheck AI Frontend.
+"""Application Configuration for FreshCheck AI.
 
-Centralizes application constants, classifications, category definitions,
-environmental parameters, and backend resolution.
+Centralizes dataset metrics, binary freshness classifications,
+supported categories (Apple, Banana, Cucumber, Orange, Potato, Tomato),
+environmental parameters, and design tokens.
 """
 
 import os
-from typing import Dict, List, Tuple
+from typing import Any, Dict, List, Tuple
 
 
 def get_backend_url() -> str:
@@ -28,7 +29,7 @@ def get_backend_url() -> str:
 # App Information
 APP_NAME = "FreshCheck AI"
 APP_SUBTITLE = "Smart Food Freshness Detection & Spoilage Prevention"
-APP_VERSION = "1.0.0"
+APP_VERSION = "2.0.0"
 APP_ICON = "🥗"
 
 # Backend Configuration (Environment / Secrets)
@@ -48,78 +49,154 @@ API_AUTH_ME = "/auth/me"
 API_AUTH_LOGOUT = "/auth/logout"
 API_AUTH_FORGOT_PASSWORD = "/auth/forgot-password"
 
-# Food Categories (Restricted exclusively to Produce)
-SUPPORTED_CATEGORIES: List[str] = [
-    "Fruits",
-    "Vegetables",
-]
+# ============================================================================
+# 1. ACTUAL MACHINE LEARNING DATASET METRICS (19,522 Images)
+# ============================================================================
+TOTAL_DATASET_IMAGES: int = 19522
+TOTAL_FRESH_IMAGES: int = 8793
+TOTAL_SPOILED_IMAGES: int = 10729
+TOTAL_CATEGORIES_COUNT: int = 6
 
-# Display Icons for Supported & Legacy Historical Categories
+# Supported Food Categories (Strictly limited to 6 produce items)
+SUPPORTED_CATEGORIES: Tuple[str, ...] = (
+    "Apple",
+    "Banana",
+    "Cucumber",
+    "Orange",
+    "Potato",
+    "Tomato",
+)
+
+# Category Icons Mapping
 CATEGORY_ICONS: Dict[str, str] = {
+    "Apple": "🍎",
+    "Banana": "🍌",
+    "Cucumber": "🥒",
+    "Orange": "🍊",
+    "Potato": "🥔",
+    "Tomato": "🍅",
+    # Backward compatibility fallbacks
     "Fruits": "🍎",
     "Vegetables": "🥦",
-    "Meat": "🥩",       # Legacy record support
-    "Dairy": "🧀",      # Legacy record support
 }
 
-# Supported Produce Items (Reference for UI guides & taxonomy)
-SUPPORTED_PRODUCE_ITEMS: Dict[str, List[str]] = {
-    "Fruits": [
-        "Apple",
-        "Banana",
-        "Mango",
-        "Orange",
-        "Other supported fruits",
-    ],
-    "Vegetables": [
-        "Tomato",
-        "Potato",
-        "Onion",
-        "Cucumber",
-        "Other supported vegetables",
-    ],
+# Detailed Distribution per Food Category
+CATEGORY_METRICS: Dict[str, Dict[str, Any]] = {
+    "Apple": {
+        "icon": "🍎",
+        "type": "Fruit",
+        "fresh": 2088,
+        "spoiled": 2943,
+        "total": 5031,
+        "fresh_pct": 41.5,
+        "spoiled_pct": 58.5,
+        "description": "Evaluates epidermal firmness, skin discoloration, bruising, and fungal rot.",
+    },
+    "Banana": {
+        "icon": "🍌",
+        "type": "Fruit",
+        "fresh": 1962,
+        "spoiled": 2754,
+        "total": 4716,
+        "fresh_pct": 41.6,
+        "spoiled_pct": 58.4,
+        "description": "Monitors enzymatic browning, peel softening, sugar spots, and crown rot.",
+    },
+    "Cucumber": {
+        "icon": "🥒",
+        "type": "Vegetable",
+        "fresh": 496,
+        "spoiled": 421,
+        "total": 917,
+        "fresh_pct": 54.1,
+        "spoiled_pct": 45.9,
+        "description": "Detects water-soaking, skin pitting, shriveling, and bacterial soft rot.",
+    },
+    "Orange": {
+        "icon": "🍊",
+        "type": "Fruit",
+        "fresh": 1854,
+        "spoiled": 1998,
+        "total": 3852,
+        "fresh_pct": 48.1,
+        "spoiled_pct": 51.9,
+        "description": "Analyzes rind rind-breakdown, blue-green Penicillium mold, and soft decay.",
+    },
+    "Potato": {
+        "icon": "🥔",
+        "type": "Vegetable",
+        "fresh": 536,
+        "spoiled": 802,
+        "total": 1338,
+        "fresh_pct": 40.1,
+        "spoiled_pct": 59.9,
+        "description": "Identifies tuber greening (solanine), sprouting, dry rot, and black heart.",
+    },
+    "Tomato": {
+        "icon": "🍅",
+        "type": "Vegetable",
+        "fresh": 1857,
+        "spoiled": 1811,
+        "total": 3668,
+        "fresh_pct": 50.6,
+        "spoiled_pct": 49.4,
+        "description": "Evaluates pericarp turgidity, blossom-end rot, fungal hyphae, and collapse.",
+    },
+}
+
+# Dataset Split Distribution
+DATASET_SPLITS: Dict[str, Dict[str, int]] = {
+    "Training": {"total": 13659, "fresh": 6152, "spoiled": 7507},
+    "Validation": {"total": 2924, "fresh": 1317, "spoiled": 1607},
+    "Testing": {"total": 2939, "fresh": 1324, "spoiled": 1615},
+}
+
+# Dataset Cleaning & Quality Verification Audit
+DATASET_CLEANING_AUDIT: Dict[str, Any] = {
+    "exact_duplicates_removed": 6693,
+    "corrupted_images_reported": 0,
+    "contradictory_duplicates_flagged": 0,
+    "near_duplicate_pairs_flagged": 0,
+    "data_leakage_across_splits": "Zero overlaps verified",
 }
 
 
 def is_supported_category(category: str) -> bool:
-    """Check if a category is currently supported by FreshCheck AI."""
+    """Check if a category is supported by the 6-class dataset."""
     return category in SUPPORTED_CATEGORIES
 
-# Freshness Classes (Strict Order)
-FRESHNESS_CLASSES: Tuple[str, str, str] = ("Fresh", "Moderate", "Spoiled")
 
-# Freshness Palette & Visual Indicators
+# ============================================================================
+# 2. STRICT BINARY CLASSIFICATION (Fresh & Spoiled Only)
+# ============================================================================
+FRESHNESS_CLASSES: Tuple[str, str] = ("Fresh", "Spoiled")
+
 CLASS_COLORS: Dict[str, str] = {
-    "Fresh": "#10B981",     # Vibrant Emerald Green
-    "Moderate": "#F59E0B",  # Warning Amber
-    "Spoiled": "#EF4444",   # Critical Crimson Red
+    "Fresh": "#10B981",    # Emerald Green
+    "Spoiled": "#EF4444",  # Crimson Red
 }
 
 CLASS_BG_COLORS: Dict[str, str] = {
-    "Fresh": "#ECFDF5",
-    "Moderate": "#FFFBEB",
-    "Spoiled": "#FEF2F2",
+    "Fresh": "rgba(16, 185, 129, 0.12)",
+    "Spoiled": "rgba(239, 68, 68, 0.12)",
 }
 
 CLASS_BORDER_COLORS: Dict[str, str] = {
-    "Fresh": "#A7F3D0",
-    "Moderate": "#FDE68A",
-    "Spoiled": "#FECACA",
+    "Fresh": "#10B981",
+    "Spoiled": "#EF4444",
 }
 
 CLASS_BADGE_TEXT_COLORS: Dict[str, str] = {
-    "Fresh": "#065F46",
-    "Moderate": "#92400E",
-    "Spoiled": "#991B1B",
+    "Fresh": "#10B981",
+    "Spoiled": "#EF4444",
 }
 
 CLASS_ICONS: Dict[str, str] = {
     "Fresh": "🟢",
-    "Moderate": "🟡",
     "Spoiled": "🔴",
 }
 
-# Supported Storage Conditions
+# Storage Conditions
 STORAGE_CONDITIONS: List[str] = [
     "Refrigerated",
     "Room Temperature",
@@ -133,26 +210,11 @@ STORAGE_CONDITIONS: List[str] = [
 ALLOWED_IMAGE_EXTENSIONS: List[str] = ["jpg", "jpeg", "png", "webp"]
 MAX_IMAGE_SIZE_MB = 20
 
-# UI Theme Color Palette (Neutral + Green Accent)
-PALETTE = {
-    "primary": "#10B981",
-    "primary_dark": "#059669",
-    "primary_light": "#D1FAE5",
-    "bg_main": "#F8FAFC",
-    "card_bg": "#FFFFFF",
-    "border_light": "#E2E8F0",
-    "text_dark": "#0F172A",
-    "text_muted": "#64748B",
-    "text_body": "#334155",
-}
-
 # Explicit Food Safety Disclaimer
 FOOD_SAFETY_DISCLAIMER = (
-    "⚠️ **Important Food Safety Disclaimer**: FreshCheck AI provides optical classifications "
-    "based strictly on computer vision image analysis. Image-based predictions cannot confirm food safety "
-    "or detect internal bacteria, pathogens (e.g., Salmonella, E. coli), chemical toxins, or microbial contamination. "
-    "Confidence scores reflect visual machine learning model certainty, NOT food safety probability. "
-    "Always inspect smell, texture, storage history, and expiration dates before consuming food."
+    "⚠️ **Important Food Safety Disclaimer**: FreshCheck AI provides optical assessments "
+    "based on surface computer vision analysis. Visual inspection cannot confirm complete internal bacteriological safety "
+    "or detect deep bacterial pathogens. When spoilage is suspected, avoid consumption."
 )
 
 __all__ = [
@@ -168,10 +230,16 @@ __all__ = [
     "API_AUTH_ME",
     "API_AUTH_LOGOUT",
     "API_AUTH_FORGOT_PASSWORD",
+    "TOTAL_DATASET_IMAGES",
+    "TOTAL_FRESH_IMAGES",
+    "TOTAL_SPOILED_IMAGES",
+    "TOTAL_CATEGORIES_COUNT",
     "SUPPORTED_CATEGORIES",
-    "SUPPORTED_PRODUCE_ITEMS",
-    "is_supported_category",
     "CATEGORY_ICONS",
+    "CATEGORY_METRICS",
+    "DATASET_SPLITS",
+    "DATASET_CLEANING_AUDIT",
+    "is_supported_category",
     "FRESHNESS_CLASSES",
     "CLASS_COLORS",
     "CLASS_BG_COLORS",
@@ -181,7 +249,6 @@ __all__ = [
     "STORAGE_CONDITIONS",
     "ALLOWED_IMAGE_EXTENSIONS",
     "MAX_IMAGE_SIZE_MB",
-    "PALETTE",
     "APP_NAME",
     "APP_SUBTITLE",
     "APP_VERSION",

@@ -1,4 +1,8 @@
-"""Authentication View for FreshCheck AI (Sign In & Sign Up)."""
+"""Authentication View for FreshCheck AI (Sign In & Sign Up).
+
+Provides secure user registration, salted PBKDF2 credential verification,
+session state management, and optional FastAPI backend synchronization.
+"""
 
 from typing import Any, Callable, Dict, Optional
 import streamlit as st
@@ -11,6 +15,7 @@ from frontend.api_client import (
     FreshCheckAPIClient,
 )
 from frontend.auth_utils import set_auth_session, validate_email, validate_password
+from frontend.database import authenticate_user, register_user
 from frontend.theme import get_brand_logo_html
 
 
@@ -18,8 +23,7 @@ def render_auth_view(
     api_client: FreshCheckAPIClient,
     on_login_success: Callable[[], None],
 ) -> None:
-    """Render modern, segmented Sign In and Sign Up authentication page."""
-    # Centered authentication container
+    """Render modern Sign In and Sign Up authentication page with SQLite persistence."""
     _, center_col, _ = st.columns([1, 2, 1])
 
     with center_col:
@@ -56,9 +60,9 @@ def render_auth_view(
             st.markdown(
                 """
                 <div class="fc-card" style="padding: 1.8rem 2rem;">
-                    <h3 style="margin-top: 0; margin-bottom: 0.2rem; font-weight: 800;">Welcome Back</h3>
+                    <h3 style="margin-top: 0; margin-bottom: 0.2rem; font-weight: 800; color: var(--fc-text-primary);">Welcome Back</h3>
                     <p style="color: var(--fc-text-muted); font-size: 0.9rem; margin-bottom: 1.2rem;">
-                        Sign in to access your personalized scan history and food quality telemetry.
+                        Sign in to access your personal produce evaluation history and quality logs.
                     </p>
                 </div>
                 """,
@@ -68,7 +72,7 @@ def render_auth_view(
             with st.form("signin_form", clear_on_submit=False):
                 email = st.text_input(
                     "Email Address",
-                    placeholder="name@company.com",
+                    placeholder="user@example.com",
                     help="Your registered account email.",
                 )
 
@@ -92,34 +96,45 @@ def render_auth_view(
                 elif not password:
                     st.error("⚠️ Please enter your account password.")
                 else:
-                    with st.spinner("Authenticating credentials with FreshCheck AI service..."):
-                        try:
-                            auth_resp = api_client.login(email=email, password=password)
-                            token = auth_resp.get("access_token", "")
-                            user = auth_resp.get("user", {"name": email.split("@")[0], "email": email})
+                    with st.spinner("Authenticating credentials..."):
+                        # First authenticate with persistent SQLite database
+                        auth_ok, auth_msg, db_user = authenticate_user(email, password)
 
-                            set_auth_session(token=token, user=user)
-                            st.success(f"✅ Welcome back, {user.get('name', 'User')}!")
+                        if auth_ok and db_user:
+                            token = f"freshcheck_token_{db_user['id']}"
+                            # Sync with backend client if available
+                            try:
+                                backend_auth = api_client.login(email=email, password=password)
+                                if "access_token" in backend_auth:
+                                    token = backend_auth["access_token"]
+                            except Exception:
+                                pass
+
+                            set_auth_session(token=token, user=db_user)
+                            st.success(f"✅ Welcome back, {db_user.get('name', 'User')}!")
                             on_login_success()
                             st.rerun()
-
-                        except AuthenticationError as exc:
-                            st.error(f"❌ {exc.detail}")
-                        except BackendConnectionError:
-                            st.error("⚠️ Unable to connect to authentication service. Please ensure the backend is active.")
-                        except BackendTimeoutError:
-                            st.error("⏳ Sign in request timed out. Please try again.")
-                        except BackendAPIError as exc:
-                            st.error(f"❌ Authentication failed (HTTP {exc.status_code}): {exc.detail}")
-                        except Exception as exc:
-                            st.error(f"⚠️ Unexpected error: {exc}")
+                        else:
+                            # Also check backend in case registered on API
+                            try:
+                                auth_resp = api_client.login(email=email, password=password)
+                                token = auth_resp.get("access_token", "")
+                                user = auth_resp.get("user", {"id": 1, "name": email.split("@")[0], "email": email})
+                                set_auth_session(token=token, user=user)
+                                st.success(f"✅ Welcome back, {user.get('name', 'User')}!")
+                                on_login_success()
+                                st.rerun()
+                            except AuthenticationError as exc:
+                                st.error(f"❌ {exc.detail}")
+                            except Exception:
+                                st.error(f"❌ {auth_msg}")
 
             # Forgot Password Expander
             with st.expander("Forgot your password?"):
                 st.markdown(
                     """
                     <p style="font-size: 0.88rem; color: var(--fc-text-muted); margin-bottom: 0.6rem;">
-                        To reset your password, contact your workspace administrator or request a password reset email.
+                        To reset your password, enter your email below to receive instructions.
                     </p>
                     """,
                     unsafe_allow_html=True,
@@ -139,9 +154,9 @@ def render_auth_view(
             st.markdown(
                 """
                 <div class="fc-card" style="padding: 1.8rem 2rem;">
-                    <h3 style="margin-top: 0; margin-bottom: 0.2rem; font-weight: 800;">Create Account</h3>
+                    <h3 style="margin-top: 0; margin-bottom: 0.2rem; font-weight: 800; color: var(--fc-text-primary);">Create Account</h3>
                     <p style="color: var(--fc-text-muted); font-size: 0.9rem; margin-bottom: 1.2rem;">
-                        Join FreshCheck AI to analyze food freshness and track quality records.
+                        Join FreshCheck AI to evaluate produce freshness and track personal quality records.
                     </p>
                 </div>
                 """,
@@ -151,13 +166,13 @@ def render_auth_view(
             with st.form("signup_form", clear_on_submit=False):
                 full_name = st.text_input(
                     "Full Name",
-                    placeholder="Jane Doe",
+                    placeholder="Alex Morgan",
                     help="Your name as it will appear in your profile.",
                 )
 
                 email = st.text_input(
                     "Email Address",
-                    placeholder="jane@example.com",
+                    placeholder="alex@example.com",
                     help="We'll use this for secure account access.",
                 )
 
@@ -193,21 +208,25 @@ def render_auth_view(
                             st.error(f"⚠️ {pw_err}")
                         else:
                             with st.spinner("Creating your FreshCheck AI account..."):
-                                try:
-                                    resp = api_client.signup(
-                                        full_name=full_name,
-                                        email=email,
-                                        password=password,
-                                    )
+                                reg_ok, reg_msg, reg_user = register_user(
+                                    name=full_name,
+                                    email=email,
+                                    password=password,
+                                )
+
+                                if reg_ok:
+                                    # Optionally sync with backend
+                                    try:
+                                        api_client.signup(
+                                            full_name=full_name,
+                                            email=email,
+                                            password=password,
+                                        )
+                                    except Exception:
+                                        pass
+
                                     st.success("🎉 Account created successfully! Please sign in with your credentials.")
                                     st.session_state["auth_mode"] = "Sign In"
                                     st.rerun()
-
-                                except BackendAPIError as exc:
-                                    st.error(f"❌ {exc.detail}")
-                                except BackendConnectionError:
-                                    st.error("⚠️ Unable to connect to authentication service. Please ensure the backend is active.")
-                                except BackendTimeoutError:
-                                    st.error("⏳ Registration timed out. Please try again.")
-                                except Exception as exc:
-                                    st.error(f"⚠️ Unexpected error: {exc}")
+                                else:
+                                    st.error(f"❌ {reg_msg}")

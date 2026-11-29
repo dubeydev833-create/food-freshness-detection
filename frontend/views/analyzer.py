@@ -11,8 +11,8 @@ from frontend.api_client import (
     BackendTimeoutError,
     FreshCheckAPIClient,
 )
-from frontend.auth_utils import get_auth_token
-from frontend.components.modals import render_backend_offline_alert, render_safety_disclaimer
+from frontend.auth_utils import get_auth_token, get_current_user
+from frontend.components.modals import render_safety_disclaimer
 from frontend.config import (
     ALLOWED_IMAGE_EXTENSIONS,
     CATEGORY_ICONS,
@@ -20,6 +20,8 @@ from frontend.config import (
     STORAGE_CONDITIONS,
     SUPPORTED_CATEGORIES,
 )
+from frontend.database import add_history_record
+from frontend.model_inference import run_model_inference
 
 
 def render_analyzer_view(
@@ -99,7 +101,7 @@ def render_analyzer_view(
             "Food Category *",
             options=category_options,
             format_func=lambda x: f"{CATEGORY_ICONS.get(x, '🥗')} {x}",
-            help="Select produce category (Fruits or Vegetables) to calibrate freshness thresholds.",
+            help="Select produce variety (Apple, Banana, Cucumber, Orange, Potato, Tomato) to calibrate freshness assessment.",
         )
 
         st.markdown("<hr style='margin: 1rem 0; border: none; border-top: 1px solid var(--fc-border);'/>", unsafe_allow_html=True)
@@ -182,6 +184,9 @@ def render_analyzer_view(
         token = get_auth_token()
 
         with st.spinner("🤖 Evaluating surface optical features and spoilage patterns..."):
+            response: Optional[Dict[str, Any]] = None
+
+            # First, attempt inference via FastAPI backend
             try:
                 response = api_client.predict(
                     image_bytes=image_bytes,
@@ -193,25 +198,89 @@ def render_analyzer_view(
                     storage_duration_hours=duration_hours,
                     token=token,
                 )
+            except BackendConnectionError:
+                # Backend server is offline; run direct machine learning inference locally
+                local_inf = run_model_inference(pil_image, selected_category)
+
+                if local_inf.get("status") == "model_unavailable":
+                    st.session_state["is_analyzing"] = False
+                    st.markdown(
+                        f"""
+                        <div style="background: rgba(245, 158, 11, 0.1); border: 1px solid #F59E0B; border-radius: 8px; padding: 1.2rem; margin: 1rem 0;">
+                            <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;">
+                                <span style="font-size: 1.3rem;">⚠️</span>
+                                <h4 style="color: #F59E0B; margin: 0; font-weight: 700;">Trained Model Weights Not Found</h4>
+                            </div>
+                            <p style="color: var(--fc-text-body); margin: 0; font-size: 0.92rem; line-height: 1.5;">
+                                FreshCheck AI enforces strict machine learning integrity and will not fabricate artificial or simulated predictions.
+                                No trained model file was detected in the <code>models/</code> directory.
+                            </p>
+                            <div style="margin-top: 0.8rem; font-size: 0.85rem; color: var(--fc-text-muted);">
+                                <strong>To enable live neural network inference:</strong> Place your trained deep learning weights file at 
+                                <code>models/freshcheck_model.keras</code> or <code>models/best_model.h5</code>.
+                            </div>
+                        </div>
+                        """,
+                        unsafe_allow_html=True,
+                    )
+                    return
+                elif local_inf.get("status") == "error":
+                    st.session_state["is_analyzing"] = False
+                    st.error(f"❌ Local model inference error: {local_inf.get('message')}")
+                    return
+                else:
+                    response = {
+                        "predicted_class": local_inf["predicted_class"],
+                        "confidence": local_inf["confidence"],
+                        "probabilities": local_inf["probabilities"],
+                        "category": selected_category,
+                        "metadata": {
+                            "temperature_celsius": temperature_val,
+                            "storage_condition": storage_cond_val,
+                            "storage_duration_days": duration_days,
+                            "storage_duration_hours": duration_hours,
+                        },
+                    }
+
+            except BackendTimeoutError:
+                st.session_state["is_analyzing"] = False
+                st.error("⏳ Analysis request timed out. Please try again.")
+                return
+            except BackendAPIError as exc:
+                st.session_state["is_analyzing"] = False
+                st.error(f"❌ Analysis failed: {exc.detail}")
+                return
+            except Exception as exc:
+                st.session_state["is_analyzing"] = False
+                st.error(f"⚠️ Unexpected error: {exc}")
+                return
+
+            if response is not None:
+                # Save evaluation to SQLite database
+                current_user = get_current_user()
+                user_id = current_user.get("id", 1) if current_user else 1
+
+                notes = None
+                if temperature_val is not None or storage_cond_val:
+                    notes = f"Temp: {temperature_val}°C, Env: {storage_cond_val}"
+
+                try:
+                    add_history_record(
+                        user_id=user_id,
+                        food_category=selected_category,
+                        prediction_result=response["predicted_class"],
+                        confidence=response["confidence"],
+                        image_filename=image_filename,
+                        notes=notes,
+                    )
+                except Exception:
+                    pass
 
                 st.session_state["last_image"] = pil_image
                 st.session_state["last_filename"] = image_filename
                 st.session_state["is_analyzing"] = False
                 on_analysis_success(response, pil_image)
                 st.rerun()
-
-            except BackendConnectionError:
-                st.session_state["is_analyzing"] = False
-                render_backend_offline_alert()
-            except BackendTimeoutError:
-                st.session_state["is_analyzing"] = False
-                st.error("⏳ Analysis request timed out. Please try again.")
-            except BackendAPIError as exc:
-                st.session_state["is_analyzing"] = False
-                st.error(f"❌ Analysis failed: {exc.detail}")
-            except Exception as exc:
-                st.session_state["is_analyzing"] = False
-                st.error(f"⚠️ Unexpected error: {exc}")
 
     # Explicit Safety Disclaimer
     render_safety_disclaimer()
