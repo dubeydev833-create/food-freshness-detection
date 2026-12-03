@@ -1,78 +1,85 @@
-# FreshCheck AI — Binary Food Freshness Detection
+﻿# FreshCheck AI — Binary Food Freshness Detection
 
-FreshCheck AI is a computer vision and deep learning application that assesses the freshness of food items across two supported categories:
-- **Fruits**
-- **Vegetables**
+FreshCheck AI is a computer vision and deep learning application that assesses food freshness using a binary MobileNetV2 classifier.
 
-Binary MobileNetV2 classification classes (fixed index order):
-- **Fresh** (Index `0`)
-- **Spoiled** (Index `1`)
+## Supported Categories
+- Fruits
+- Vegetables
 
-## Preprocessing Contract
+## Classification Classes
 
-- Color space: **RGB**
-- Image dimensions: **224 × 224**
-- Tensor dtype: **`float32`**
-- Normalization (`centered` MobileNetV2 mode): **`(pixel / 127.5) - 1.0`** (output range `[-1.0, 1.0]`)
-- Model input tensor shape: **`(1, 224, 224, 3)`**
-- Model output tensor shape: **`(None, 2)`** (probabilities summing approximately to `1.0`)
+| Index | Class |
+|---|---|
+| 0 | Fresh |
+| 1 | Spoiled |
 
----
+Meat, Dairy, and Moderate classification are not currently supported.
+
+## Model and Preprocessing Contract
+- Architecture: MobileNetV2
+- Color space: RGB
+- Image dimensions: 224 × 224
+- Tensor dtype: float32
+- Normalization: (pixel / 127.5) - 1.0
+- Input shape: (None, 224, 224, 3)
+- Output shape: (None, 2)
+- Output order: Fresh, Spoiled
 
 ## Team Responsibilities
+- Member 1 — Machine Learning: Dataset preparation, model architecture, training, and evaluation.
+- Member 2 — Computer Vision and Inference: Image preprocessing, visual feature extraction, metadata validation, and inference engine.
+- Member 3 — Backend: FastAPI, request validation, inference orchestration, and SQLite prediction history.
+- Member 4 — Frontend: Streamlit dashboard, analyzer, results, history, analytics, recommendations, and backend integration.
 
-- **Member 1**: Model architecture, training pipeline, and dataset preparation.
-- **Member 2 (Image Processing & Inference)**: Input preprocessing, visual feature analysis, storage metadata validation, and inference engine.
-- **Member 3 (FastAPI Backend)**: REST API development, request validation, deep-learning pipeline connection, prediction history SQLite persistence, and frontend integration.
-- **Member 4**: Frontend web interface (Streamlit).
+## Project Structure
+- ml_model/ — Model training, evaluation, and dataset preparation.
+- image_processing/ — Image preprocessing, feature extraction, metadata, inference, and pipeline.
+- backend/ — FastAPI application, routes, services, schemas, and database.
+- frontend/ — Streamlit interface and API client.
+- tests/ — Automated tests.
 
----
+## Running the Backend
 
-## Modules Developed (Member 2 — Image Processing & Inference)
+Install dependencies:
 
-Located in `image_processing/`:
-- `preprocessing.py`: Multi-source image loading, format validation (JPG/JPEG/PNG/WEBP), corrupt image detection, dimensional safety, resizing, and pixel normalization.
-- `feature_extraction.py`: Color distribution, luminance/exposure analysis, RMS contrast, and OpenCV spatial texture analysis.
-- `metadata.py`: Environmental storage condition and temperature processing.
-- `inference.py`: Cached deep learning inference engine loading Member 1's `.keras` model, returning predictions matching the project's standard contract.
-- `pipeline.py`: Orchestration combining image processing, inference, metadata verification, and optional visual analytics.
+    pip install -r backend/requirements.txt
 
----
+Configure the trained model path using MODEL_PATH or FRESHCHECK_MODEL_PATH. The default is models/freshcheck_model.keras.
 
-## Modules Developed (Member 3 — FastAPI Backend)
+Start the backend:
 
-Located in `backend/`:
-- `main.py`: FastAPI application entry point, CORS middleware, lifespan events, and global exception handlers.
-- `config.py`: Environment configuration, model path settings, database path, upload limits, and category lists.
-- `database.py`: SQLite connection factory with WAL mode and schema initialization.
-- `routes/predict.py`: `POST /predict` handling multipart uploads, format validation, inference pipeline execution, and SQLite history recording.
-- `routes/health.py`: `GET /` (application status) and `GET /health` (operational health and model readiness).
-- `routes/history.py`: `GET /history` (paginated past predictions) and `DELETE /history` (history purging).
-- `schemas/`: Pydantic models for standard output contracts, metadata, health, and history records.
-- `services/inference_service.py`: Encapsulates Member 2's inference engine and pipeline orchestration with mock isolation for testing.
-- `services/validation_service.py`: Deep file validation, MIME and magic bytes inspection, executable rejection, and range checks.
-- `services/history_service.py`: SQLite persistence layer for predictions and query management without storing user images.
+    uvicorn backend.main:app --reload --port 8000
 
-### Configuration
-Copy `.env.example` and set `MODEL_PATH` (absolute or project-relative) to point to the trained binary MobileNetV2 `.keras` model:
-```bash
-export MODEL_PATH=models/freshcheck_model.keras
-```
+API documentation: http://127.0.0.1:8000/docs
 
-### Starting the Backend
-```bash
-pip install -r backend/requirements.txt
-uvicorn backend.main:app --reload --port 8000
-```
-API Documentation is available at `http://127.0.0.1:8000/docs`.
+## Running the Frontend
 
-### Running Tests
-```bash
-# Run backend API tests
-python -m pytest tests/test_backend_api.py -v
+Install dependencies:
 
-# Run all project tests
-python -m pytest -v
-```
+    pip install -r frontend/requirements.txt
 
-> **Model Verification Note**: Unit and API tests use isolated test doubles/mocks. End-to-end real-model inference requires placing the trained binary `.keras` file at `MODEL_PATH` and installing TensorFlow (`tensorflow>=2.16.0`).
+Start Streamlit from the project root:
+
+    streamlit run frontend/app.py
+
+Start the backend before using live prediction and history features.
+
+## Running Tests
+
+Backend and image-processing tests:
+
+    python -m pytest tests -q
+
+Frontend tests:
+
+    python -m pytest tests/test_frontend.py -q
+
+ML tests:
+
+    python -m pytest ml_model/tests -q
+
+## Important Model Note
+
+Automated tests may use mocks or test doubles. Real-model inference requires the trained binary .keras model, a valid model path, and compatible TensorFlow dependencies.
+
+Predictions are image-classification outputs and are not a guarantee that food is safe to consume.

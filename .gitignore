@@ -1,26 +1,30 @@
-# Byte-compiled / optimized / DLL files
+﻿# Python cache and compiled files
 __pycache__/
 *.py[cod]
 *$py.class
 
-# Pytest / coverage
+# Pytest and coverage
 .pytest_cache/
 .coverage
 htmlcov/
 
-# Environments
+# Python environments
 .venv/
 env/
 venv/
 ENV/
 
-# IDE & OS
+# Streamlit secrets
+.streamlit/secrets.toml
+frontend/.streamlit/secrets.toml
+
+# IDE and operating system
 .vscode/
 .idea/
 .DS_Store
 Thumbs.db
 
-# Model weights (large files)
+# Large model weights
 *.keras
 *.h5
 !tests/fixtures/*.keras
