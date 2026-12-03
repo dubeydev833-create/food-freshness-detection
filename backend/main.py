@@ -64,9 +64,9 @@ app = FastAPI(
     description=(
         "Backend REST API for FreshCheck AI — an AI-powered food freshness assessment application.\n\n"
         "Connects Member 4's Streamlit frontend with Member 2's image processing/inference engine "
-        "and Member 1's trained deep-learning model.\n\n"
-        "Supported Categories: **Fruits**, **Vegetables**, **Meat**, **Dairy**\n"
-        "Freshness Classes: **Fresh**, **Moderate**, **Spoiled**"
+        "and Member 1's trained binary MobileNetV2 deep-learning model.\n\n"
+        "Supported Categories: **Fruits**, **Vegetables**\n"
+        "Freshness Classes: **Fresh** (index 0), **Spoiled** (index 1)"
     ),
     docs_url="/docs",
     redoc_url="/redoc",
@@ -126,17 +126,27 @@ async def metadata_validation_exception_handler(request: Request, exc: MetadataV
 
 @app.exception_handler(ModelNotFoundError)
 async def model_not_found_exception_handler(request: Request, exc: ModelNotFoundError):
+    logger.error(f"Model unavailable: {exc}")
     return JSONResponse(
         status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-        content={"success": False, "error": "ModelUnavailable", "detail": str(exc)},
+        content={
+            "success": False,
+            "error": "ModelUnavailable",
+            "detail": "Inference model is currently unavailable.",
+        },
     )
 
 
 @app.exception_handler(ModelInferenceError)
 async def model_inference_exception_handler(request: Request, exc: ModelInferenceError):
+    logger.error(f"Model inference error: {exc}")
     return JSONResponse(
         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-        content={"success": False, "error": "ModelInferenceError", "detail": str(exc)},
+        content={
+            "success": False,
+            "error": "ModelInferenceError",
+            "detail": "Model inference failed. Please try again later.",
+        },
     )
 
 

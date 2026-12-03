@@ -20,6 +20,6 @@ class HealthResponse(BaseModel):
     status: str = Field(..., description="'healthy' or 'degraded'")
     backend_running: bool = Field(True, description="Whether the FastAPI backend is operational")
     model_available: bool = Field(..., description="Whether Member 1's trained model is available")
-    model_path: str = Field(..., description="Target model file path")
+    model_path: str = Field(..., description="Configured model filename (sanitized)")
     database_connected: bool = Field(..., description="Whether SQLite database is accessible")
     message: Optional[str] = Field(None, description="Diagnostic message or guidance")

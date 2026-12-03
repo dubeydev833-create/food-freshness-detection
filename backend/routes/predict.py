@@ -27,6 +27,7 @@ from backend.services.inference_service import (
 )
 from backend.services.validation_service import (
     validate_category_input,
+    validate_duration_inputs,
     validate_image_file,
     validate_temperature_input,
 )
@@ -44,52 +45,6 @@ logger = logging.getLogger("FreshCheckAI.PredictRoute")
 router = APIRouter(tags=["Prediction"])
 
 
-def parse_optional_duration(duration_str: Optional[str]) -> Optional[float]:
-    """Parse human-friendly storage duration string into days (float).
-
-    Examples:
-        - "2" -> 2.0
-        - "2 days" -> 2.0
-        - "48 hours" -> 2.0
-        - "1 week" -> 7.0
-    """
-    if not duration_str or not duration_str.strip():
-        return None
-
-    clean = duration_str.strip().lower()
-    try:
-        parts = clean.split()
-        if len(parts) == 1:
-            val = float(parts[0])
-            if val < 0.0:
-                raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    detail=f"Storage duration cannot be negative: {val}.",
-                )
-            return val
-        val = float(parts[0])
-        if val < 0.0:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Storage duration cannot be negative: {val}.",
-            )
-        unit = parts[1]
-        if "hour" in unit:
-            return round(val / 24.0, 2)
-        if "day" in unit:
-            return round(val, 2)
-        if "week" in unit:
-            return round(val * 7.0, 2)
-        if "month" in unit:
-            return round(val * 30.0, 2)
-        return round(val, 2)
-    except HTTPException:
-        raise
-    except Exception:
-        # If unparseable string, return None
-        return None
-
-
 @router.post(
     "/predict",
     response_model=PredictionResponse,
@@ -97,8 +52,8 @@ def parse_optional_duration(duration_str: Optional[str]) -> Optional[float]:
     summary="Predict Food Freshness",
     description=(
         "Accepts a food image and optional storage metadata, evaluates freshness using "
-        "Member 2's inference engine and Member 1's deep-learning model, and returns "
-        "predictions across Fresh, Moderate, and Spoiled classes."
+        "Member 2's inference engine and Member 1's binary MobileNetV2 model, and returns "
+        "predictions across Fresh (index 0) and Spoiled (index 1) classes."
     ),
 )
 async def predict_freshness(
@@ -108,9 +63,9 @@ async def predict_freshness(
     ),
     category: str = Form(
         ...,
-        description="Food category ('Fruits', 'Vegetables', 'Meat', 'Dairy')",
+        description="Food category ('Fruits', 'Vegetables')",
     ),
-    temperature: Optional[float] = Form(
+    temperature_celsius: Optional[str] = Form(
         None,
         description="Optional storage/ambient temperature in Celsius (-40°C to 60°C)",
     ),
@@ -118,9 +73,13 @@ async def predict_freshness(
         None,
         description="Optional storage condition (e.g. 'Refrigerated', 'Room Temperature')",
     ),
-    storage_duration: Optional[str] = Form(
+    storage_duration_days: Optional[str] = Form(
         None,
-        description="Optional storage duration (e.g. '2 days', '24 hours')",
+        description="Optional storage duration in days (cannot be combined with storage_duration_hours)",
+    ),
+    storage_duration_hours: Optional[str] = Form(
+        None,
+        description="Optional storage duration in hours (cannot be combined with storage_duration_days)",
     ),
     inference_service: InferenceService = Depends(get_inference_service),
     db: sqlite3.Connection = Depends(get_db),
@@ -136,14 +95,17 @@ async def predict_freshness(
         content_type=file.content_type,
     )
 
-    # 3. Category validation (canonicalization to Fruits, Vegetables, Meat, Dairy)
+    # 3. Category validation (canonicalization to Fruits, Vegetables)
     canonical_category = validate_category_input(category)
 
     # 4. Temperature range validation (-40 to 60 C)
-    validated_temp = validate_temperature_input(temperature)
+    validated_temp = validate_temperature_input(temperature_celsius)
 
-    # 5. Parse optional duration
-    duration_days = parse_optional_duration(storage_duration)
+    # 5. Duration validation (numeric, non-negative, mutually exclusive days/hours)
+    validated_days, validated_hours = validate_duration_inputs(
+        storage_duration_days=storage_duration_days,
+        storage_duration_hours=storage_duration_hours,
+    )
 
     # Clean optional storage condition
     clean_condition = storage_condition.strip() if storage_condition and storage_condition.strip() else None
@@ -155,19 +117,20 @@ async def predict_freshness(
             category=canonical_category,
             temperature_celsius=validated_temp,
             storage_condition=clean_condition,
-            storage_duration_days=duration_days,
+            storage_duration_days=validated_days,
+            storage_duration_hours=validated_hours,
         )
     except ModelNotFoundError as exc:
         logger.error(f"Model missing: {exc}")
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=f"Inference model is currently unavailable: {exc}",
+            detail="Inference model is currently unavailable.",
         ) from exc
     except (ImageFormatError, ImageSizeError, ImageValidationError, ImageReadError) as exc:
         logger.warning(f"Image processing error: {exc}")
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Image validation failed: {exc}",
+            detail="Image validation failed. Please upload a valid food image.",
         ) from exc
     except MetadataValidationError as exc:
         logger.warning(f"Metadata validation error: {exc}")
@@ -179,30 +142,37 @@ async def predict_freshness(
         logger.error(f"Inference execution failed: {exc}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Model inference execution failed: {exc}",
+            detail="Model inference execution failed.",
         ) from exc
     except Exception as exc:
         logger.error(f"Unexpected prediction failure: {exc}", exc_info=True)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Prediction failed due to an unexpected error: {str(exc)}",
+            detail="Prediction failed due to an unexpected internal error.",
         ) from exc
 
-    # 7. Format response strictly according to Phase 3 JSON contract
+    # 7. Format response strictly according to binary API contract
     meta_dict = analysis_result.get("metadata") or {}
     metadata_response = FoodMetadataResponse(
         temperature_celsius=meta_dict.get("temperature_celsius"),
         storage_condition=meta_dict.get("storage_condition"),
+        storage_duration_days=meta_dict.get("storage_duration_days"),
+        storage_duration_hours=meta_dict.get("storage_duration_hours"),
     )
 
     probs = analysis_result["probabilities"]
     probabilities_response = Probabilities(
-        Fresh=probs.get("Fresh", 0.0),
-        Moderate=probs.get("Moderate", 0.0),
-        Spoiled=probs.get("Spoiled", 0.0),
+        Fresh=probs["Fresh"],
+        Spoiled=probs["Spoiled"],
     )
 
-    # 8. Persist to SQLite prediction history (Phase 5) - images are NOT stored
+    # 8. Persist to SQLite prediction history - images are NEVER stored
+    formatted_duration = None
+    if metadata_response.storage_duration_days is not None:
+        formatted_duration = f"{metadata_response.storage_duration_days} days"
+    elif metadata_response.storage_duration_hours is not None:
+        formatted_duration = f"{metadata_response.storage_duration_hours} hours"
+
     try:
         save_prediction(
             conn=db,
@@ -211,7 +181,9 @@ async def predict_freshness(
             confidence=analysis_result["confidence"],
             temperature_celsius=metadata_response.temperature_celsius,
             storage_condition=metadata_response.storage_condition,
-            storage_duration=storage_duration,
+            storage_duration=formatted_duration,
+            storage_duration_days=metadata_response.storage_duration_days,
+            storage_duration_hours=metadata_response.storage_duration_hours,
             message="Image-based freshness prediction completed.",
         )
     except Exception as exc:

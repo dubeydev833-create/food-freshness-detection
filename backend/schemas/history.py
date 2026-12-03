@@ -13,8 +13,8 @@ class HistoryRecord(BaseModel):
     id: int = Field(..., description="Internal database ID")
     prediction_id: str = Field(..., description="Unique UUID for this prediction event")
     timestamp: str = Field(..., description="ISO-8601 UTC timestamp")
-    category: str = Field(..., description="Food category ('Fruits', 'Vegetables', 'Meat', 'Dairy')")
-    predicted_class: str = Field(..., description="Predicted freshness class ('Fresh', 'Moderate', 'Spoiled')")
+    category: str = Field(..., description="Food category ('Fruits', 'Vegetables')")
+    predicted_class: str = Field(..., description="Predicted freshness class ('Fresh', 'Spoiled')")
     confidence: float = Field(..., ge=0.0, le=1.0, description="Model confidence score")
     temperature_celsius: Optional[float] = Field(
         None,
@@ -26,7 +26,15 @@ class HistoryRecord(BaseModel):
     )
     storage_duration: Optional[str] = Field(
         None,
-        description="Optional storage duration text",
+        description="Optional formatted storage duration text",
+    )
+    storage_duration_days: Optional[float] = Field(
+        None,
+        description="Optional storage duration in days",
+    )
+    storage_duration_hours: Optional[float] = Field(
+        None,
+        description="Optional storage duration in hours",
     )
     message: Optional[str] = Field(None, description="Status note")
 

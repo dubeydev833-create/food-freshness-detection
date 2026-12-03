@@ -21,6 +21,8 @@ def save_prediction(
     temperature_celsius: Optional[float] = None,
     storage_condition: Optional[str] = None,
     storage_duration: Optional[str] = None,
+    storage_duration_days: Optional[float] = None,
+    storage_duration_hours: Optional[float] = None,
     message: Optional[str] = None,
 ) -> HistoryRecord:
     """Save a prediction result into SQLite prediction_history.
@@ -31,12 +33,14 @@ def save_prediction(
 
     Args:
         conn: Active SQLite connection.
-        category: Food category ('Fruits', 'Vegetables', 'Meat', 'Dairy').
-        predicted_class: Predicted class ('Fresh', 'Moderate', 'Spoiled').
+        category: Food category ('Fruits', 'Vegetables').
+        predicted_class: Predicted class ('Fresh', 'Spoiled').
         confidence: Prediction confidence score [0.0 - 1.0].
         temperature_celsius: Optional observed temperature.
         storage_condition: Optional storage condition.
-        storage_duration: Optional storage duration text.
+        storage_duration: Optional formatted storage duration text.
+        storage_duration_days: Optional storage duration in days.
+        storage_duration_hours: Optional storage duration in hours.
         message: Optional status or prediction message.
 
     Returns:
@@ -44,6 +48,12 @@ def save_prediction(
     """
     prediction_id = str(uuid.uuid4())
     timestamp = datetime.now(timezone.utc).isoformat()
+
+    if storage_duration is None:
+        if storage_duration_days is not None:
+            storage_duration = f"{storage_duration_days} days"
+        elif storage_duration_hours is not None:
+            storage_duration = f"{storage_duration_hours} hours"
 
     cursor = conn.cursor()
     cursor.execute(
@@ -57,8 +67,10 @@ def save_prediction(
             temperature_celsius,
             storage_condition,
             storage_duration,
+            storage_duration_days,
+            storage_duration_hours,
             message
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
         """,
         (
             prediction_id,
@@ -69,6 +81,8 @@ def save_prediction(
             temperature_celsius,
             storage_condition,
             storage_duration,
+            storage_duration_days,
+            storage_duration_hours,
             message,
         ),
     )
@@ -85,6 +99,8 @@ def save_prediction(
         temperature_celsius=temperature_celsius,
         storage_condition=storage_condition,
         storage_duration=storage_duration,
+        storage_duration_days=storage_duration_days,
+        storage_duration_hours=storage_duration_hours,
         message=message,
     )
 
@@ -116,7 +132,8 @@ def get_prediction_history(
 
         select_query = """
             SELECT id, prediction_id, timestamp, category, predicted_class,
-                   confidence, temperature_celsius, storage_condition, storage_duration, message
+                   confidence, temperature_celsius, storage_condition, storage_duration,
+                   storage_duration_days, storage_duration_hours, message
             FROM prediction_history
             WHERE LOWER(category) = LOWER(?)
             ORDER BY timestamp DESC
@@ -130,7 +147,8 @@ def get_prediction_history(
 
         select_query = """
             SELECT id, prediction_id, timestamp, category, predicted_class,
-                   confidence, temperature_celsius, storage_condition, storage_duration, message
+                   confidence, temperature_celsius, storage_condition, storage_duration,
+                   storage_duration_days, storage_duration_hours, message
             FROM prediction_history
             ORDER BY timestamp DESC
             LIMIT ? OFFSET ?;
@@ -149,6 +167,8 @@ def get_prediction_history(
             temperature_celsius=row["temperature_celsius"],
             storage_condition=row["storage_condition"],
             storage_duration=row["storage_duration"],
+            storage_duration_days=row["storage_duration_days"],
+            storage_duration_hours=row["storage_duration_hours"],
             message=row["message"],
         )
         for row in rows

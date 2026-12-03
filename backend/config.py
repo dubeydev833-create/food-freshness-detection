@@ -2,7 +2,26 @@
 
 import os
 from pathlib import Path
-from typing import List, Set
+from typing import List, Optional, Set
+
+
+def resolve_model_path(raw_path: Optional[str] = None) -> Path:
+    """Resolve a configured model path safely against the project root.
+
+    Args:
+        raw_path: Optional path string (absolute or relative to BASE_DIR).
+
+    Returns:
+        Path: Resolved Path object.
+    """
+    base_dir = Path(__file__).resolve().parent.parent
+    if raw_path is None or not str(raw_path).strip():
+        return (base_dir / "models" / "freshcheck_model.keras").resolve()
+
+    candidate = Path(str(raw_path).strip())
+    if candidate.is_absolute():
+        return candidate
+    return (base_dir / candidate).resolve()
 
 
 class Settings:
@@ -10,14 +29,16 @@ class Settings:
 
     # Project metadata
     PROJECT_NAME: str = "FreshCheck AI Backend"
-    VERSION: str = "1.0.0"
+    VERSION: str = "2.0.0"
     API_PREFIX: str = ""
     DEBUG: bool = os.getenv("FRESHCHECK_DEBUG", "false").lower() in ("true", "1", "yes")
 
     # File paths
     BASE_DIR: Path = Path(__file__).resolve().parent.parent
     DEFAULT_MODEL_PATH: Path = BASE_DIR / "models" / "freshcheck_model.keras"
-    MODEL_PATH: Path = Path(os.getenv("FRESHCHECK_MODEL_PATH", str(DEFAULT_MODEL_PATH)))
+    MODEL_PATH: Path = resolve_model_path(
+        os.getenv("MODEL_PATH") or os.getenv("FRESHCHECK_MODEL_PATH")
+    )
 
     # Database
     DEFAULT_DB_PATH: Path = BASE_DIR / "freshcheck.db"
@@ -35,13 +56,14 @@ class Settings:
         "image/webp",
     })
 
-    # Allowed categories per FreshCheck AI specification
-    VALID_CATEGORIES: Set[str] = frozenset({"Fruits", "Vegetables", "Meat", "Dairy"})
+    # Allowed categories per finalized FreshCheck AI specification
+    VALID_CATEGORIES: Set[str] = frozenset({"Fruits", "Vegetables"})
 
-    # Freshness classes in exact order
-    FRESHNESS_CLASSES: List[str] = ["Fresh", "Moderate", "Spoiled"]
+    # Fixed binary freshness classes in exact model output index order:
+    # Index 0 = Fresh, Index 1 = Spoiled
+    FRESHNESS_CLASSES: List[str] = ["Fresh", "Spoiled"]
 
-    # CORS configuration
+    # CORS configuration (explicit local origins only; no wildcard with credentials)
     CORS_ORIGINS: List[str] = [
         "http://localhost:8501",  # Streamlit default
         "http://127.0.0.1:8501",
@@ -49,7 +71,6 @@ class Settings:
         "http://127.0.0.1:3000",
         "http://localhost:8000",
         "http://127.0.0.1:8000",
-        "*",  # Local development wildcard
     ]
 
 

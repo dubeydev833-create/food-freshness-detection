@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import io
 import logging
+import math
 from pathlib import Path
 from typing import Optional, Tuple, Union
 
@@ -187,13 +188,13 @@ def validate_image_file(
 
 
 def validate_category_input(category: str) -> str:
-    """Validate food category against the four supported FreshCheck AI categories.
+    """Validate food category against the supported FreshCheck AI categories.
 
     Args:
         category: Input string from client.
 
     Returns:
-        str: Canonical capitalized category name ('Fruits', 'Vegetables', 'Meat', 'Dairy').
+        str: Canonical capitalized category name ('Fruits' or 'Vegetables').
 
     Raises:
         HTTPException: HTTP 400 Bad Request if missing or invalid.
@@ -221,8 +222,49 @@ def validate_category_input(category: str) -> str:
     )
 
 
-def validate_temperature_input(temperature: Optional[Union[int, float]]) -> Optional[float]:
-    """Validate optional storage temperature.
+def _parse_optional_non_negative_float(
+    raw_value: Optional[Union[int, float, str]],
+    field_name: str,
+) -> Optional[float]:
+    """Parse an optional non-negative finite float from form input, raising HTTP 400 if invalid."""
+    if raw_value is None:
+        return None
+    if isinstance(raw_value, bool):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"{field_name} must be a numeric value.",
+        )
+    if isinstance(raw_value, str):
+        cleaned = raw_value.strip()
+        if not cleaned:
+            return None
+        raw_value = cleaned
+
+    try:
+        val = float(raw_value)
+    except (ValueError, TypeError) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"{field_name} must be a valid numeric value.",
+        ) from exc
+
+    if not math.isfinite(val):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"{field_name} must be a finite numeric value.",
+        )
+    if val < 0.0:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"{field_name} cannot be negative.",
+        )
+    return round(val, 2)
+
+
+def validate_temperature_input(
+    temperature: Optional[Union[int, float, str]],
+) -> Optional[float]:
+    """Validate optional storage temperature in Celsius.
 
     Args:
         temperature: Observed temperature in Celsius.
@@ -231,18 +273,34 @@ def validate_temperature_input(temperature: Optional[Union[int, float]]) -> Opti
         Optional[float]: Rounded temperature, or None if omitted.
 
     Raises:
-        HTTPException: HTTP 400 Bad Request if outside physical food storage bounds.
+        HTTPException: HTTP 400 Bad Request if invalid or outside physical food storage bounds.
     """
     if temperature is None:
         return None
+    if isinstance(temperature, bool):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="temperature_celsius must be a numeric value.",
+        )
+    if isinstance(temperature, str):
+        cleaned = temperature.strip()
+        if not cleaned:
+            return None
+        temperature = cleaned
 
     try:
         temp_val = float(temperature)
     except (ValueError, TypeError) as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"temperature must be a numeric value, got: '{temperature}'.",
+            detail="temperature_celsius must be a valid numeric value.",
         ) from exc
+
+    if not math.isfinite(temp_val):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="temperature_celsius must be a finite numeric value.",
+        )
 
     if temp_val < -40.0 or temp_val > 60.0:
         raise HTTPException(
@@ -253,3 +311,31 @@ def validate_temperature_input(temperature: Optional[Union[int, float]]) -> Opti
             ),
         )
     return round(temp_val, 2)
+
+
+def validate_duration_inputs(
+    storage_duration_days: Optional[Union[int, float, str]] = None,
+    storage_duration_hours: Optional[Union[int, float, str]] = None,
+) -> Tuple[Optional[float], Optional[float]]:
+    """Validate storage_duration_days and storage_duration_hours metadata fields.
+
+    Rejects negative, non-numeric, or non-finite values with HTTP 400.
+    Rejects supplying both duration fields simultaneously with HTTP 400.
+    """
+    days_val = _parse_optional_non_negative_float(
+        storage_duration_days, "storage_duration_days"
+    )
+    hours_val = _parse_optional_non_negative_float(
+        storage_duration_hours, "storage_duration_hours"
+    )
+
+    if days_val is not None and hours_val is not None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=(
+                "Cannot supply both storage_duration_days and storage_duration_hours simultaneously. "
+                "Please provide only one duration field."
+            ),
+        )
+
+    return days_val, hours_val

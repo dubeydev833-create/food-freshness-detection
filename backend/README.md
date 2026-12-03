@@ -14,15 +14,21 @@ The backend acts as the central integration layer connecting:
 ### Supported Categories
 - `Fruits`
 - `Vegetables`
-- `Meat`
-- `Dairy`
 
-*(Case-insensitive: `fruits`, `FRUITS`, `Fruits` are all accepted and normalized)*
+*(Case-insensitive: `fruits`, `FRUITS`, `Fruits` are all accepted and normalized. Unsupported categories return HTTP 400.)*
 
-### Freshness Classes (Strict Order)
-1. `Fresh`
-2. `Moderate`
-3. `Spoiled`
+### Binary Freshness Classes (Fixed Model Output Order)
+- Index `0`: `Fresh`
+- Index `1`: `Spoiled`
+
+## 🖼️ Exact Image Preprocessing
+
+Preprocessing matches the MobileNetV2 training pipeline:
+1. Decode image and convert to **RGB**
+2. Resize to **224 × 224**
+3. Convert pixel values to **`float32`**
+4. Normalize via **`(pixel / 127.5) - 1.0`** (`[-1.0, 1.0]`, `centered` mode)
+5. Add batch dimension -> **`(1, 224, 224, 3)`**
 
 ---
 
@@ -46,7 +52,9 @@ The API will be available at:
 - **OpenAPI Schema**: `http://127.0.0.1:8000/openapi.json`
 
 ### 3. Environment Variables (Optional)
-- `FRESHCHECK_MODEL_PATH`: Custom path to Member 1's trained `.keras` model (default: `models/freshcheck_model.keras`).
+See `.env.example` in the repository root:
+- `MODEL_PATH`: Path to the trained binary `.keras` model (absolute or project-relative; default: `models/freshcheck_model.keras`).
+- `FRESHCHECK_MODEL_PATH`: Legacy fallback if `MODEL_PATH` is not set.
 - `FRESHCHECK_DB_PATH`: Custom path to SQLite database (default: `freshcheck.db`).
 - `FRESHCHECK_DEBUG`: Set to `true` for detailed debug logs.
 
@@ -54,12 +62,11 @@ The API will be available at:
 
 ## 🌐 CORS Configuration
 
-CORS is pre-configured for local frontend development. The following origins are allowed:
+CORS is pre-configured for local frontend development (without wildcard `*` since credentials are enabled):
 - `http://localhost:8501` (Default Streamlit port)
 - `http://127.0.0.1:8501`
 - `http://localhost:3000` / `http://127.0.0.1:3000`
 - `http://localhost:8000` / `http://127.0.0.1:8000`
-- `*` (Wildcard allowed during local college development)
 
 ---
 
@@ -98,7 +105,7 @@ CORS is pre-configured for local frontend development. The following origins are
     "status": "healthy",
     "backend_running": true,
     "model_available": true,
-    "model_path": "models/freshcheck_model.keras",
+    "model_path": "freshcheck_model.keras",
     "database_connected": true,
     "message": "All FreshCheck AI backend systems and models are fully operational."
 }
@@ -110,9 +117,9 @@ CORS is pre-configured for local frontend development. The following origins are
     "status": "degraded",
     "backend_running": true,
     "model_available": false,
-    "model_path": "models/freshcheck_model.keras",
+    "model_path": "freshcheck_model.keras",
     "database_connected": true,
-    "message": "Model not found at 'models/freshcheck_model.keras'. Please ensure Member 1's trained .keras model is in the models/ directory."
+    "message": "Trained model is currently unavailable. Configure MODEL_PATH to point to the trained binary .keras model."
 }
 ```
 
@@ -125,43 +132,46 @@ Accepts `multipart/form-data`:
 | Field | Type | Required | Description |
 | :--- | :--- | :--- | :--- |
 | `file` | `UploadFile` | **Yes** | Food image file (JPEG, PNG, WEBP, max 10MB) |
-| `category` | `string` | **Yes** | One of `Fruits`, `Vegetables`, `Meat`, `Dairy` |
-| `temperature` | `float` | No | Observed ambient/storage temp in Celsius (-40°C to 60°C) |
+| `category` | `string` | **Yes** | One of `Fruits`, `Vegetables` |
+| `temperature_celsius` | `float` | No | Observed ambient/storage temp in Celsius (-40°C to 60°C) |
 | `storage_condition` | `string` | No | E.g. `Refrigerated`, `Room Temperature`, `Frozen` |
-| `storage_duration` | `string` | No | E.g. `2 days`, `12 hours`, `1 week` |
+| `storage_duration_days` | `float` | No | Non-negative storage duration in days (mutually exclusive with `storage_duration_hours`) |
+| `storage_duration_hours` | `float` | No | Non-negative storage duration in hours (mutually exclusive with `storage_duration_days`) |
 
 #### cURL Example
 ```bash
 curl -X POST "http://127.0.0.1:8000/predict" \
      -F "file=@apple.jpg;type=image/jpeg" \
      -F "category=Fruits" \
-     -F "temperature=5.0" \
-     -F "storage_condition=Refrigerated" \
-     -F "storage_duration=2 days"
+     -F "temperature_celsius=22" \
+     -F "storage_condition=Room Temperature" \
+     -F "storage_duration_days=2"
 ```
 
-#### Standard Response Structure (Phase 3 Contract)
+#### Standard Response Structure
 ```json
 {
     "success": true,
     "category": "Fruits",
     "predicted_class": "Fresh",
-    "confidence": 0.94,
+    "confidence": 0.98,
     "probabilities": {
-        "Fresh": 0.94,
-        "Moderate": 0.04,
+        "Fresh": 0.98,
         "Spoiled": 0.02
     },
     "metadata": {
-        "temperature_celsius": 5.0,
-        "storage_condition": "Refrigerated"
+        "temperature_celsius": 22.0,
+        "storage_condition": "Room Temperature",
+        "storage_duration_days": 2.0,
+        "storage_duration_hours": null
     },
     "message": "Image-based freshness prediction completed."
 }
 ```
 
 > **Scientific Integrity & Privacy Notice**:
-> - When `temperature` or `storage_condition` is omitted, `metadata.temperature_celsius` and `metadata.storage_condition` are returned as `null`. Temperature readings are never invented.
+> - When optional metadata fields are omitted, their fields in `metadata` are returned as `null`. Values are never invented.
+> - Supplying both `storage_duration_days` and `storage_duration_hours` simultaneously, or passing negative/non-numeric durations, returns `HTTP 400`.
 > - Uploaded images are processed strictly in memory and are **never saved permanently to disk or database**.
 
 ---
@@ -192,10 +202,12 @@ curl "http://127.0.0.1:8000/history?limit=10&category=Fruits"
             "timestamp": "2026-11-23T06:58:07.298579+00:00",
             "category": "Fruits",
             "predicted_class": "Fresh",
-            "confidence": 0.94,
-            "temperature_celsius": 5.0,
-            "storage_condition": "Refrigerated",
-            "storage_duration": "2 days",
+            "confidence": 0.98,
+            "temperature_celsius": 22.0,
+            "storage_condition": "Room Temperature",
+            "storage_duration": "2.0 days",
+            "storage_duration_days": 2.0,
+            "storage_duration_hours": null,
             "message": "Image-based freshness prediction completed."
         }
     ]
@@ -228,19 +240,20 @@ curl -X DELETE "http://127.0.0.1:8000/history"
 | :--- | :--- | :--- |
 | **Empty File** (0 bytes) | `400 Bad Request` | `"Uploaded file is empty (0 bytes)."` |
 | **Corrupted Image** | `400 Bad Request` | `"Corrupted or invalid image file: Failed to decode."` |
-| **Invalid Category** | `400 Bad Request` | `"Invalid category 'Soda'. Supported: Fruits, Vegetables, Meat, Dairy."` |
+| **Invalid Category** | `400 Bad Request` | `"Invalid category 'Meat'. Supported categories are: Fruits, Vegetables."` |
+| **Invalid / Conflicting Duration** | `400 Bad Request` | `"Cannot supply both storage_duration_days and storage_duration_hours simultaneously."` |
 | **Out-of-Bounds Temp** | `400 Bad Request` | `"Temperature 150°C is outside realistic bounds (-40°C to 60°C)."` |
 | **Oversized Image** (>10MB) | `413 Content Too Large` | `"Image file exceeds maximum allowable size of 10 MB."` |
 | **Dangerous Executable** (`.exe`, `.sh`, `.bat`) | `415 Unsupported Media Type` | `"Executable and arbitrary files with extension '.exe' are strictly prohibited."` |
 | **Non-Image Format** (`.pdf`, `.txt`) | `415 Unsupported Media Type` | `"Invalid image format: File header does not match valid JPEG, PNG, or WEBP signatures."` |
-| **Missing Model File** | `503 Service Unavailable` | `"Inference model is currently unavailable: Trained model not found."` |
-| **Inference Failure** | `500 Internal Server Error` | `"Model inference execution failed: ..."` |
+| **Missing Model File** | `503 Service Unavailable` | `"Inference model is currently unavailable."` |
+| **Inference Failure** | `500 Internal Server Error` | `"Model inference execution failed."` |
 
 ---
 
 ## 🤝 Member 4: Streamlit Frontend Integration Guide
 
-Here is a ready-to-use Python snippet showing how Member 4 can integrate their Streamlit UI with the backend:
+Here is a ready-to-use Python snippet showing how Member 4's Streamlit UI communicates with the backend:
 
 ```python
 import streamlit as st
@@ -265,8 +278,8 @@ except requests.exceptions.RequestException:
 # Input Form
 with st.form("freshness_form"):
     uploaded_file = st.file_uploader("Upload Food Image", type=["jpg", "jpeg", "png", "webp"])
-    category = st.selectbox("Food Category", ["Fruits", "Vegetables", "Meat", "Dairy"])
-    temperature = st.number_value = st.number_input(
+    category = st.selectbox("Food Category", ["Fruits", "Vegetables"])
+    temperature_celsius = st.number_input(
         "Observed Temperature (°C) [Optional]",
         value=None,
         min_value=-40.0,
@@ -277,7 +290,11 @@ with st.form("freshness_form"):
         "Storage Condition [Optional]",
         ["", "Room Temperature", "Refrigerated", "Frozen", "Cool & Dry", "Pantry"]
     )
-    storage_duration = st.text_input("Storage Duration [Optional]", placeholder="e.g. 2 days")
+    storage_duration_days = st.number_input(
+        "Storage Duration (Days) [Optional]",
+        value=None,
+        min_value=0.0,
+    )
 
     submit_button = st.form_submit_button("Assess Freshness")
 
@@ -288,12 +305,12 @@ if submit_button:
         with st.spinner("Analyzing freshness via Deep Learning model..."):
             files = {"file": (uploaded_file.name, uploaded_file.getvalue(), uploaded_file.type)}
             data = {"category": category}
-            if temperature is not None:
-                data["temperature"] = float(temperature)
+            if temperature_celsius is not None:
+                data["temperature_celsius"] = float(temperature_celsius)
             if storage_condition:
                 data["storage_condition"] = storage_condition
-            if storage_duration:
-                data["storage_duration"] = storage_duration
+            if storage_duration_days is not None:
+                data["storage_duration_days"] = float(storage_duration_days)
 
             response = requests.post(f"{BACKEND_URL}/predict", files=files, data=data)
 
@@ -320,7 +337,7 @@ if hist_res.get("items"):
     st.table(hist_res["items"])
     if st.button("Clear History"):
         requests.delete(f"{BACKEND_URL}/history")
-        st.experimental_rerun()
+        st.rerun()
 else:
     st.caption("No past predictions recorded yet.")
 ```
@@ -329,15 +346,9 @@ else:
 
 ## 🧪 Running the Backend Test Suite
 
-Run the full API test suite with pytest:
+Run the full test suite with pytest:
 ```bash
-python -m pytest tests/test_backend_api.py -v
+python -m pytest -v
 ```
 
-All 18 tests validate:
-- Status and health checks.
-- Exact Phase 3 standard contract response structure.
-- Isolation between production model loading and test mock engines.
-- Null handling for omitted metadata.
-- Rejection of executables, corrupt images, unsupported formats, and oversized uploads.
-- SQLite persistence and image privacy compliance.
+> **Verification Status**: Unit and API tests verify binary class mapping, preprocessing, validation, security, and database persistence using isolated test doubles. Real-model end-to-end verification requires supplying the trained `.keras` binary via `MODEL_PATH` and installing `tensorflow>=2.16.0`.

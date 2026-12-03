@@ -22,8 +22,8 @@ from image_processing.exceptions import (
 )
 
 # Supported image formats
-SUPPORTED_FORMATS = frozenset({"JPEG", "JPG", "PNG"})
-SUPPORTED_EXTENSIONS = frozenset({".jpg", ".jpeg", ".png"})
+SUPPORTED_FORMATS = frozenset({"JPEG", "JPG", "PNG", "WEBP"})
+SUPPORTED_EXTENSIONS = frozenset({".jpg", ".jpeg", ".png", ".webp"})
 
 # Safety thresholds
 MAX_FILE_SIZE_BYTES = 20 * 1024 * 1024  # 20 MB
@@ -34,6 +34,7 @@ DEFAULT_TARGET_SIZE: Tuple[int, int] = (224, 224)
 Image.MAX_IMAGE_PIXELS = 64_000_000
 
 NormalizationMode = Literal["rescale", "centered", "standardize", "raw"]
+DEFAULT_NORMALIZATION_MODE: NormalizationMode = "centered"
 
 
 def validate_image_format(
@@ -273,13 +274,13 @@ def resize_image(
 
 def normalize_pixels(
     image: np.ndarray,
-    mode: NormalizationMode = "rescale",
+    mode: NormalizationMode = DEFAULT_NORMALIZATION_MODE,
 ) -> np.ndarray:
     """Normalize pixel intensities according to the trained model's specification.
 
     Supported modes:
-        - 'rescale': Scales pixel values from [0, 255] to [0.0, 1.0] (Keras standard).
-        - 'centered': Scales pixel values to [-1.0, 1.0] (e.g. MobileNetV2 / Inception).
+        - 'centered' (default): Scales pixel values to [-1.0, 1.0] via (pixel / 127.5) - 1.0 (MobileNetV2).
+        - 'rescale': Scales pixel values from [0, 255] to [0.0, 1.0].
         - 'standardize': Applies ImageNet mean and standard deviation normalization.
         - 'raw': Leaves values as float32 [0.0, 255.0] (models with internal Rescaling layer).
 
@@ -345,17 +346,18 @@ def prepare_tensor_input(
 def preprocess_image(
     image_input: Union[str, Path, bytes, BinaryIO, np.ndarray, Image.Image],
     target_size: Tuple[int, int] = DEFAULT_TARGET_SIZE,
-    normalization_mode: NormalizationMode = "rescale",
+    normalization_mode: NormalizationMode = DEFAULT_NORMALIZATION_MODE,
     keep_aspect_ratio: bool = False,
 ) -> Tuple[np.ndarray, np.ndarray]:
     """Execute full preprocessing pipeline on an input food image.
 
-    Combines loading, validation, resizing, normalization, and tensor formatting.
+    Combines loading, RGB conversion, validation, 224x224 resizing, centered
+    MobileNetV2 normalization ((pixel / 127.5) - 1.0), and tensor batch formatting.
 
     Args:
         image_input: File path, bytes, stream, PIL Image, or ndarray.
         target_size: Desired model input dimensions (height, width).
-        normalization_mode: Normalization strategy ('rescale', 'centered', etc.).
+        normalization_mode: Normalization strategy (defaults to 'centered' for MobileNetV2).
         keep_aspect_ratio: Whether to preserve aspect ratio via padding.
 
     Returns:

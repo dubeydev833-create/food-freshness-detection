@@ -21,30 +21,26 @@ image_processing/
 
 ## 🎯 Freshness Classes & Categories
 
-### Freshness Classes (Strict Order)
-1. `Fresh`
-2. `Moderate`
-3. `Spoiled`
+### Freshness Classes (Fixed Binary Model Output Order)
+- Index `0`: `Fresh`
+- Index `1`: `Spoiled`
 
 ### Supported Categories
 - `Fruits`
 - `Vegetables`
-- `Meat`
-- `Dairy`
 
 ---
 
-## 📋 Standard Output Contract (Phase 6)
+## 📋 Standard Output Contract
 
 Every inference response returned to Member 3's FastAPI backend conforms to this exact dictionary structure:
 
 ```json
 {
     "predicted_class": "Fresh",
-    "confidence": 0.94,
+    "confidence": 0.98,
     "probabilities": {
-        "Fresh": 0.94,
-        "Moderate": 0.04,
+        "Fresh": 0.98,
         "Spoiled": 0.02
     },
     "category": "Fruits"
@@ -56,14 +52,10 @@ Every inference response returned to Member 3's FastAPI backend conforms to this
 ## 🤝 Team Coordination & Interface Guidelines
 
 ### For Member 1 (Model Training & ML)
-- **Model Format**: Save your trained model in modern `.keras` format (or legacy `.h5`).
-- **Input Dimensions**: Default is `(224, 224, 3)`. You can specify custom dimensions via `target_size=(height, width)`.
-- **Pixel Normalization**: Configurable via `normalization_mode`:
-  - `"rescale"`: `[0.0, 1.0]` ($x / 255.0$) — *Current Project Default* (standard for models trained on normalized floats).
-  - `"centered"`: `[-1.0, 1.0]` ($(x / 127.5) - 1.0$) — **REQUIRED** if you use a MobileNetV2 or Inception backbone trained with `tf.keras.applications.mobilenet_v2.preprocess_input`.
-  - `"raw"`: `[0.0, 255.0]` `float32` — **REQUIRED** if you embedded an internal `keras.layers.Rescaling(1./255)` layer inside your Keras model architecture to prevent double normalization.
-  - `"standardize"`: Applies ImageNet RGB channel mean `[0.485, 0.456, 0.406]` & std `[0.229, 0.224, 0.225]`.
-- **Output Layer**: 3 softmax units corresponding strictly to `["Fresh", "Moderate", "Spoiled"]`.
+- **Model Format**: Save your trained model in modern `.keras` format (or `.h5`).
+- **Input Dimensions**: `(224, 224, 3)` (`float32`, RGB).
+- **Pixel Normalization**: `"centered"` (`(pixel / 127.5) - 1.0`, range `[-1.0, 1.0]`) — **Default** matching MobileNetV2 training.
+- **Output Layer**: 2 softmax units `(None, 2)` corresponding strictly to `["Fresh", "Spoiled"]` (Index 0 = Fresh, Index 1 = Spoiled).
 
 ### For Member 3 (Backend & API Integration)
 1. **Initialize the engine once** in your FastAPI lifespan/startup event to avoid reloading:
@@ -113,6 +105,5 @@ Visual features extracted by `feature_extraction.py` (color histograms, luminanc
 
 Run all unit and integration tests:
 ```bash
-python -m pytest tests/ -v
+python -m pytest -v
 ```
-All 64 tests validate image loading, format rejection, resizing, normalization modes, feature extraction, metadata sanitization, and end-to-end model inference.

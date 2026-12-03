@@ -154,17 +154,28 @@ class TestImageResizing:
 class TestPixelNormalization:
     """Tests for model pixel normalization modes."""
 
+    def test_default_normalization_is_centered_mobilenetv2(self):
+        arr = np.array([[[0, 127, 255]]], dtype=np.uint8)
+        norm = normalize_pixels(arr)
+        assert norm.dtype == np.float32
+        expected = (arr.astype(np.float32) / 127.5) - 1.0
+        assert np.allclose(norm, expected, atol=1e-6)
+        assert norm.min() >= -1.0
+        assert norm.max() <= 1.0
+
     def test_rescale_mode(self, sample_rgb_array: np.ndarray):
         norm = normalize_pixels(sample_rgb_array, mode="rescale")
         assert norm.dtype == np.float32
         assert norm.min() >= 0.0
         assert norm.max() <= 1.0
 
-    def test_centered_mode(self, sample_rgb_array: np.ndarray):
-        norm = normalize_pixels(sample_rgb_array, mode="centered")
+    def test_centered_mode_exact_formula(self):
+        arr = np.array([[[0, 128, 255]]], dtype=np.uint8)
+        norm = normalize_pixels(arr, mode="centered")
         assert norm.dtype == np.float32
-        assert norm.min() >= -1.0
-        assert norm.max() <= 1.0
+        assert np.isclose(norm[0, 0, 0], -1.0, atol=1e-6)
+        assert np.isclose(norm[0, 0, 1], (128.0 / 127.5) - 1.0, atol=1e-6)
+        assert np.isclose(norm[0, 0, 2], 1.0, atol=1e-6)
 
     def test_standardize_mode(self, sample_rgb_array: np.ndarray):
         norm = normalize_pixels(sample_rgb_array, mode="standardize")
@@ -202,12 +213,14 @@ class TestTensorPreparation:
 
 
 class TestFullPreprocessingPipeline:
-    """Tests for end-to-end preprocessing."""
+    """Tests for end-to-end preprocessing matching MobileNetV2 training."""
 
     def test_preprocess_jpeg(self, sample_jpeg_file: Path):
         tensor, original = preprocess_image(sample_jpeg_file, target_size=(224, 224))
         assert tensor.shape == (1, 224, 224, 3)
         assert tensor.dtype == np.float32
+        assert tensor.min() >= -1.0
+        assert tensor.max() <= 1.0
         assert original.shape == (300, 300, 3)
         assert original.dtype == np.uint8
 
@@ -215,4 +228,30 @@ class TestFullPreprocessingPipeline:
         tensor, original = preprocess_image(sample_png_bytes, target_size=(224, 224))
         assert tensor.shape == (1, 224, 224, 3)
         assert tensor.dtype == np.float32
+        assert tensor.min() >= -1.0
+        assert tensor.max() <= 1.0
         assert original.shape == (300, 300, 3)
+
+    def test_preprocess_preserves_rgb_channel_order(self):
+        # Pure red pixel in RGB PIL image must stay in channel 0 after preprocessing
+        pil_red = Image.new("RGB", (64, 64), color=(255, 0, 0))
+        buf = io.BytesIO()
+        pil_red.save(buf, format="PNG")
+        tensor, original = preprocess_image(buf.getvalue())
+        assert tensor.shape == (1, 224, 224, 3)
+        assert tensor.dtype == np.float32
+        assert original[0, 0].tolist() == [255, 0, 0]
+        assert np.allclose(tensor[0, 0, 0], [1.0, -1.0, -1.0], atol=1e-5)
+
+    def test_preprocess_converts_grayscale_and_rgba_to_rgb(self):
+        gray = Image.new("L", (100, 80), color=128)
+        tensor_gray, orig_gray = preprocess_image(gray)
+        assert orig_gray.shape == (80, 100, 3)
+        assert tensor_gray.shape == (1, 224, 224, 3)
+        assert tensor_gray.dtype == np.float32
+
+        rgba = Image.new("RGBA", (100, 80), color=(255, 0, 0, 128))
+        tensor_rgba, orig_rgba = preprocess_image(rgba)
+        assert orig_rgba.shape == (80, 100, 3)
+        assert tensor_rgba.shape == (1, 224, 224, 3)
+        assert tensor_rgba.dtype == np.float32

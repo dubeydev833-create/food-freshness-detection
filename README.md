@@ -1,15 +1,21 @@
-# FreshCheck AI — Multi-Category Food Freshness Detection
+# FreshCheck AI — Binary Food Freshness Detection
 
-FreshCheck AI is a computer vision and deep learning application that assesses the freshness of food items across four major categories:
+FreshCheck AI is a computer vision and deep learning application that assesses the freshness of food items across two supported categories:
 - **Fruits**
 - **Vegetables**
-- **Meat**
-- **Dairy**
 
-Classification classes:
-- **Fresh**
-- **Moderate**
-- **Spoiled**
+Binary MobileNetV2 classification classes (fixed index order):
+- **Fresh** (Index `0`)
+- **Spoiled** (Index `1`)
+
+## Preprocessing Contract
+
+- Color space: **RGB**
+- Image dimensions: **224 × 224**
+- Tensor dtype: **`float32`**
+- Normalization (`centered` MobileNetV2 mode): **`(pixel / 127.5) - 1.0`** (output range `[-1.0, 1.0]`)
+- Model input tensor shape: **`(1, 224, 224, 3)`**
+- Model output tensor shape: **`(None, 2)`** (probabilities summing approximately to `1.0`)
 
 ---
 
@@ -47,6 +53,12 @@ Located in `backend/`:
 - `services/validation_service.py`: Deep file validation, MIME and magic bytes inspection, executable rejection, and range checks.
 - `services/history_service.py`: SQLite persistence layer for predictions and query management without storing user images.
 
+### Configuration
+Copy `.env.example` and set `MODEL_PATH` (absolute or project-relative) to point to the trained binary MobileNetV2 `.keras` model:
+```bash
+export MODEL_PATH=models/freshcheck_model.keras
+```
+
 ### Starting the Backend
 ```bash
 pip install -r backend/requirements.txt
@@ -60,5 +72,7 @@ API Documentation is available at `http://127.0.0.1:8000/docs`.
 python -m pytest tests/test_backend_api.py -v
 
 # Run all project tests
-python -m pytest tests/ -v
+python -m pytest -v
 ```
+
+> **Model Verification Note**: Unit and API tests use isolated test doubles/mocks. End-to-end real-model inference requires placing the trained binary `.keras` file at `MODEL_PATH` and installing TensorFlow (`tensorflow>=2.16.0`).

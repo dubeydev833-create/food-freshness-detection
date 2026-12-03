@@ -55,15 +55,16 @@ class InferenceService:
         if self._engine is not None:
             return self._engine
 
-        if not self.model_path.exists():
-            raise ModelNotFoundError(
-                f"Trained model not found at specified path: '{self.model_path}'. "
-                f"Please ensure Member 1's trained .keras model is placed in the designated directory."
-            )
+        if not self.model_path.exists() or not self.model_path.is_file():
+            raise ModelNotFoundError("Trained model file is missing.")
 
         from image_processing.inference import FoodFreshnessInferenceEngine
 
-        self._engine = FoodFreshnessInferenceEngine.get_instance(self.model_path)
+        self._engine = FoodFreshnessInferenceEngine.get_instance(
+            self.model_path,
+            target_size=(224, 224),
+            normalization_mode="centered",
+        )
         return self._engine
 
     def predict(
@@ -73,15 +74,17 @@ class InferenceService:
         temperature_celsius: Optional[Union[int, float]] = None,
         storage_condition: Optional[str] = None,
         storage_duration_days: Optional[Union[int, float]] = None,
+        storage_duration_hours: Optional[Union[int, float]] = None,
     ) -> Dict[str, Any]:
         """Execute freshness analysis using Member 2's pipeline and Member 1's model.
 
         Args:
             image_bytes: Raw bytes of the uploaded food image.
-            category: Food category ('Fruits', 'Vegetables', 'Meat', 'Dairy').
+            category: Food category ('Fruits', 'Vegetables').
             temperature_celsius: Optional observed temperature.
             storage_condition: Optional storage condition string.
-            storage_duration_days: Optional storage duration.
+            storage_duration_days: Optional storage duration in days.
+            storage_duration_hours: Optional storage duration in hours.
 
         Returns:
             Dict[str, Any]: Formatted result matching the standard contract.
@@ -100,6 +103,7 @@ class InferenceService:
             temperature_celsius=temperature_celsius,
             storage_condition=storage_condition,
             storage_duration_days=storage_duration_days,
+            storage_duration_hours=storage_duration_hours,
             include_visual_features=False,
         )
 

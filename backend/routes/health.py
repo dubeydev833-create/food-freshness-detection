@@ -52,8 +52,8 @@ async def get_health() -> HealthResponse:
     message = None
     if not model_exists:
         message = (
-            f"Model not found at '{settings.MODEL_PATH}'. "
-            "Please ensure Member 1's trained .keras model is in the models/ directory."
+            "Trained model is currently unavailable. "
+            "Configure MODEL_PATH to point to the trained binary .keras model."
         )
     elif not db_ok:
         message = "SQLite database connectivity issue detected."
@@ -64,7 +64,7 @@ async def get_health() -> HealthResponse:
         status=status_str,
         backend_running=True,
         model_available=model_exists,
-        model_path=str(settings.MODEL_PATH),
+        model_path=settings.MODEL_PATH.name,
         database_connected=db_ok,
         message=message,
     )

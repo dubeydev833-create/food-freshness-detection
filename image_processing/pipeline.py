@@ -40,7 +40,7 @@ def run_freshness_analysis(
 
     Args:
         image_input: Image file path, raw bytes, stream, PIL Image, or array.
-        category: Food category ('Fruits', 'Vegetables', 'Meat', 'Dairy').
+        category: Food category ('Fruits', 'Vegetables').
         engine: Loaded FoodFreshnessInferenceEngine instance.
         temperature_celsius: Optional ambient/storage temperature in C.
         storage_condition: Optional storage setting (e.g. 'Refrigerated').
@@ -50,7 +50,7 @@ def run_freshness_analysis(
 
     Returns:
         Dict[str, Any]: Dictionary containing:
-            - 'predicted_class': Predicted freshness class ('Fresh', 'Moderate', 'Spoiled').
+            - 'predicted_class': Predicted freshness class ('Fresh', 'Spoiled').
             - 'confidence': Model confidence score (0.0 to 1.0).
             - 'probabilities': Dictionary mapping all classes to probabilities.
             - 'category': Canonical food category.

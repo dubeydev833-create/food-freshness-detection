@@ -74,17 +74,12 @@ def corrupted_image_file(tmp_path: Path) -> Path:
 
 
 @pytest.fixture
-def trained_keras_model_file(tmp_path: Path) -> Path:
-    """Create a real minimal Keras .keras model file for end-to-end inference testing."""
-    import keras
-    from keras import layers
+def dummy_keras_model_path(tmp_path: Path) -> Path:
+    """Create a placeholder file path for testing mocked Keras model loading.
 
-    # Build a tiny 3-class classifier matching FreshCheck AI requirements
-    inputs = layers.Input(shape=(224, 224, 3))
-    x = layers.GlobalAveragePooling2D()(inputs)
-    outputs = layers.Dense(3, activation="softmax")(x)
-    model = keras.Model(inputs=inputs, outputs=outputs, name="test_freshcheck_model")
-
+    NOTE: This is NOT a trained model; unit tests patch keras.models.load_model
+    to return an isolated fake binary model double.
+    """
     model_path = tmp_path / "freshcheck_model.keras"
-    model.save(str(model_path))
+    model_path.write_bytes(b"placeholder-for-mocked-keras-loader-test-only")
     return model_path
