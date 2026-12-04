@@ -1,0 +1,26 @@
+﻿services:
+  - type: web
+    name: freshcheck-backend
+    runtime: python
+    plan: free
+    branch: integration/four-member
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: uvicorn backend.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: MODEL_PATH
+        value: models/freshcheck_model.keras
+
+  - type: web
+    name: freshcheck-frontend
+    runtime: python
+    plan: free
+    branch: integration/four-member
+    buildCommand: pip install -r frontend/requirements.txt
+    startCommand: streamlit run frontend/app.py --server.address 0.0.0.0 --server.port $PORT
+    envVars:
+      - key: BACKEND_URL
+        fromService:
+          name: freshcheck-backend
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL

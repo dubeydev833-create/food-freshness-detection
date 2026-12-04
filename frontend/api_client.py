@@ -111,7 +111,7 @@ class FreshCheckAPIClient:
         Args:
             image_bytes: Raw bytes of the uploaded image.
             filename: Original image filename (e.g. 'apple.jpg').
-            category: Food category ('Fruits', 'Vegetables', 'Meat', 'Dairy').
+            category: Food category ('Fruits' or 'Vegetables').
             temperature_celsius: Optional temperature in Celsius.
             storage_condition: Optional condition (e.g. 'Refrigerated').
             storage_duration_days: Optional duration in days.
@@ -225,8 +225,9 @@ class FreshCheckAPIClient:
             data = resp.json()
             if isinstance(data, list):
                 return data
-            elif isinstance(data, dict) and "history" in data:
-                return data["history"]
+            elif isinstance(data, dict):
+                records = data.get("items", data.get("history", []))
+                return records if isinstance(records, list) else []
             return []
         except ValueError as exc:
             raise BackendAPIError(200, "Invalid JSON in history response.") from exc
@@ -270,12 +271,10 @@ class FreshCheckAPIClient:
 # TEMPORARY MOCK CLIENT (FOR ISOLATED UI DEVELOPMENT ONLY)
 # ============================================================================
 class MockFreshCheckClient(FreshCheckAPIClient):
-    """Temporary mock client used strictly when backend is not running.
+    """Temporary mock client for isolated UI preview when the backend is offline.
 
-    WARNING:
-        This class is provided solely for isolated UI preview and testing
-        when Member 3's backend is offline. Every record and prediction is
-        explicitly tagged with '_is_mock': True and displays prominent alerts.
+    All records are simulated and explicitly tagged with "_is_mock": True.
+    They must never be presented as actual model predictions.
     """
 
     def __init__(self) -> None:
@@ -287,7 +286,7 @@ class MockFreshCheckClient(FreshCheckAPIClient):
                 "category": "Fruits",
                 "predicted_class": "Fresh",
                 "confidence": 0.9412,
-                "probabilities": {"Fresh": 0.9412, "Moderate": 0.0450, "Spoiled": 0.0138},
+                "probabilities": {"Fresh": 0.9412, "Spoiled": 0.0588},
                 "temperature_celsius": 4.0,
                 "storage_condition": "Refrigerated",
                 "storage_duration_days": 2.0,
@@ -297,9 +296,9 @@ class MockFreshCheckClient(FreshCheckAPIClient):
                 "id": "scan_mock_002",
                 "timestamp": "2026-11-23T09:15:42Z",
                 "category": "Vegetables",
-                "predicted_class": "Moderate",
+                "predicted_class": "Spoiled",
                 "confidence": 0.7850,
-                "probabilities": {"Fresh": 0.1620, "Moderate": 0.7850, "Spoiled": 0.0530},
+                "probabilities": {"Fresh": 0.2150, "Spoiled": 0.7850},
                 "temperature_celsius": 18.0,
                 "storage_condition": "Room Temperature",
                 "storage_duration_days": 5.0,
@@ -308,10 +307,10 @@ class MockFreshCheckClient(FreshCheckAPIClient):
             {
                 "id": "scan_mock_003",
                 "timestamp": "2026-11-23T10:05:11Z",
-                "category": "Meat",
+                "category": "Fruits",
                 "predicted_class": "Spoiled",
                 "confidence": 0.9630,
-                "probabilities": {"Fresh": 0.0110, "Moderate": 0.0260, "Spoiled": 0.9630},
+                "probabilities": {"Fresh": 0.0370, "Spoiled": 0.9630},
                 "temperature_celsius": 12.0,
                 "storage_condition": "Cool & Dry",
                 "storage_duration_days": 4.0,
@@ -320,10 +319,10 @@ class MockFreshCheckClient(FreshCheckAPIClient):
             {
                 "id": "scan_mock_004",
                 "timestamp": "2026-11-23T10:45:00Z",
-                "category": "Dairy",
+                "category": "Vegetables",
                 "predicted_class": "Fresh",
                 "confidence": 0.9120,
-                "probabilities": {"Fresh": 0.9120, "Moderate": 0.0710, "Spoiled": 0.0170},
+                "probabilities": {"Fresh": 0.9120, "Spoiled": 0.0880},
                 "temperature_celsius": 3.5,
                 "storage_condition": "Refrigerated",
                 "storage_duration_days": 1.0,
@@ -333,9 +332,9 @@ class MockFreshCheckClient(FreshCheckAPIClient):
                 "id": "scan_mock_005",
                 "timestamp": "2026-11-23T11:10:25Z",
                 "category": "Fruits",
-                "predicted_class": "Moderate",
+                "predicted_class": "Fresh",
                 "confidence": 0.8240,
-                "probabilities": {"Fresh": 0.1230, "Moderate": 0.8240, "Spoiled": 0.0530},
+                "probabilities": {"Fresh": 0.8240, "Spoiled": 0.1760},
                 "temperature_celsius": 21.0,
                 "storage_condition": "Room Temperature",
                 "storage_duration_days": 6.0,
@@ -362,12 +361,11 @@ class MockFreshCheckClient(FreshCheckAPIClient):
         storage_duration_days: Optional[float] = None,
         storage_duration_hours: Optional[float] = None,
     ) -> Dict[str, Any]:
-        # Generate simulated classification based on category
+        # Simulated preview result only; this does not run the ML model.
         simulated_class = "Fresh"
-        probs = {"Fresh": 0.9250, "Moderate": 0.0550, "Spoiled": 0.0200}
-        confidence = 0.9250
+        probs = {"Fresh": 0.9250, "Spoiled": 0.0750}
+        confidence = probs[simulated_class]
 
-        # Create record
         record = {
             "id": f"scan_mock_{len(self._mock_history) + 1:03d}",
             "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
@@ -382,8 +380,13 @@ class MockFreshCheckClient(FreshCheckAPIClient):
                 "storage_duration_days": storage_duration_days,
                 "storage_duration_hours": storage_duration_hours,
                 "metadata_supplied": any(
-                    v is not None
-                    for v in (temperature_celsius, storage_condition, storage_duration_days, storage_duration_hours)
+                    value is not None
+                    for value in (
+                        temperature_celsius,
+                        storage_condition,
+                        storage_duration_days,
+                        storage_duration_hours,
+                    )
                 ),
             },
             "_is_mock": True,
@@ -397,4 +400,8 @@ class MockFreshCheckClient(FreshCheckAPIClient):
     def clear_history(self) -> Dict[str, Any]:
         count = len(self._mock_history)
         self._mock_history.clear()
-        return {"status": "success", "deleted_count": count, "_is_mock": True}
+        return {
+            "status": "success",
+            "deleted_count": count,
+            "_is_mock": True,
+        }

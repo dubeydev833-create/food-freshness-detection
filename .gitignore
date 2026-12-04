@@ -34,3 +34,6 @@ Thumbs.db
 *.sqlite
 *.sqlite3
 backend/freshcheck.db
+
+# Include the trained model required for deployment
+!models/freshcheck_model.keras

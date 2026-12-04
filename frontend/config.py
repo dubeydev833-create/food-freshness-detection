@@ -1,8 +1,4 @@
-"""Application Configuration for FreshCheck AI Frontend.
-
-Centralizes all endpoints, styling constants, classification classes,
-category definitions, and environmental parameters.
-"""
+﻿"""Application Configuration for FreshCheck AI Frontend."""
 
 import os
 from typing import Dict, List, Tuple
@@ -21,54 +17,45 @@ REQUEST_TIMEOUT_SECONDS = 15
 API_HEALTH_ENDPOINT = "/health"
 API_PREDICT_ENDPOINT = "/predict"
 API_HISTORY_ENDPOINT = "/history"
-API_CLEAR_HISTORY_ENDPOINT = "/history"  # Typically DELETE /history
+API_CLEAR_HISTORY_ENDPOINT = "/history"
 
-# Food Categories (Strictly aligned with Member 2 & Member 3)
+# Supported Food Categories
 SUPPORTED_CATEGORIES: List[str] = [
     "Fruits",
     "Vegetables",
-    "Meat",
-    "Dairy",
 ]
 
 CATEGORY_ICONS: Dict[str, str] = {
     "Fruits": "🍎",
     "Vegetables": "🥦",
-    "Meat": "🥩",
-    "Dairy": "🧀",
 }
 
-# Freshness Classes (Strict Order)
-FRESHNESS_CLASSES: Tuple[str, str, str] = ("Fresh", "Moderate", "Spoiled")
+# Binary Freshness Classification
+FRESHNESS_CLASSES: Tuple[str, str] = ("Fresh", "Spoiled")
 
-# Freshness Palette & Visual Indicators
+# Freshness Colors
 CLASS_COLORS: Dict[str, str] = {
-    "Fresh": "#10B981",     # Vibrant Emerald Green
-    "Moderate": "#F59E0B",  # Warning Amber
-    "Spoiled": "#EF4444",   # Critical Crimson Red
+    "Fresh": "#10B981",
+    "Spoiled": "#EF4444",
 }
 
 CLASS_BG_COLORS: Dict[str, str] = {
     "Fresh": "#ECFDF5",
-    "Moderate": "#FFFBEB",
     "Spoiled": "#FEF2F2",
 }
 
 CLASS_BORDER_COLORS: Dict[str, str] = {
     "Fresh": "#A7F3D0",
-    "Moderate": "#FDE68A",
     "Spoiled": "#FECACA",
 }
 
 CLASS_BADGE_TEXT_COLORS: Dict[str, str] = {
     "Fresh": "#065F46",
-    "Moderate": "#92400E",
     "Spoiled": "#991B1B",
 }
 
 CLASS_ICONS: Dict[str, str] = {
     "Fresh": "🟢",
-    "Moderate": "🟡",
     "Spoiled": "🔴",
 }
 
@@ -84,9 +71,9 @@ STORAGE_CONDITIONS: List[str] = [
 
 # Supported Image Formats
 ALLOWED_IMAGE_EXTENSIONS: List[str] = ["jpg", "jpeg", "png", "webp"]
-MAX_IMAGE_SIZE_MB = 20
+MAX_IMAGE_SIZE_MB = 10
 
-# UI Theme Color Palette (Neutral + Green Accent)
+# UI Theme Color Palette
 PALETTE = {
     "primary": "#10B981",
     "primary_dark": "#059669",
@@ -99,7 +86,7 @@ PALETTE = {
     "text_body": "#334155",
 }
 
-# Explicit Food Safety Legal / Academic Disclaimer
+# Food Safety Disclaimer
 FOOD_SAFETY_DISCLAIMER = (
     "⚠️ **Important Food Safety Disclaimer**: FreshCheck AI provides optical classifications "
     "based strictly on computer vision image analysis. Image-based predictions cannot confirm food safety "

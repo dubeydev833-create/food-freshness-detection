@@ -1,4 +1,4 @@
-[theme]
+﻿[theme]
 primaryColor = "#10B981"
 backgroundColor = "#F8FAFC"
 secondaryBackgroundColor = "#FFFFFF"
@@ -7,7 +7,7 @@ font = "sans serif"
 
 [server]
 headless = false
-maxUploadSize = 25
+maxUploadSize = 10
 
 [browser]
 gatherUsageStats = false

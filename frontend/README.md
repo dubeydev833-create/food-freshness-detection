@@ -1,6 +1,6 @@
 # 🥗 FreshCheck AI — Frontend & UI/UX (Member 4)
 
-A modern, responsive, and intuitive web interface for **FreshCheck AI**, built with **Streamlit**, **Plotly**, **Pillow**, and **Requests**.
+A modern web interface for **FreshCheck AI**, a MobileNetV2-based binary image classifier for fruit and vegetable freshness. Built with **Streamlit**, **Plotly**, **Pillow**, and **Requests**.
 
 ---
 
@@ -15,9 +15,9 @@ A modern, responsive, and intuitive web interface for **FreshCheck AI**, built w
 ## 🎨 Visual Design System & Palette
 
 FreshCheck AI follows a clean, professional palette designed to elevate the project beyond a basic college assignment:
-- **Primary Emerald Green** (`#10B981` / `#059669` / `#ECFDF5`): Symbolizes freshness, vitality, and safe produce.
-- **Moderate Warning Amber** (`#F59E0B` / `#FFFBEB`): Highlights items nearing expiration or requiring prompt preparation.
-- **Spoiled Critical Red** (`#EF4444` / `#FEF2F2`): Unambiguous danger indicator for items unsafe to consume.
+- **Primary Emerald Green** (`#10B981` / `#059669` / `#ECFDF5`): Represents the Fresh prediction status.
+- **Attention Amber** (`#F59E0B` / `#FFFBEB`): Used for warnings and informational notices.
+- **Spoiled Red** (`#EF4444` / `#FEF2F2`): Represents the Spoiled prediction status. Image predictions do not independently establish food safety.
 - **Neutral Canvas** (`#F8FAFC` background, `#FFFFFF` cards, `#0F172A` headlines, `#E2E8F0` borders).
 - **Typography & Components**: Plus Jakarta Sans, rounded cards (`14px`), subtle drop shadows, interactive Plotly visualizations, live connectivity badges, and actionable storage advice.
 
@@ -26,7 +26,7 @@ FreshCheck AI follows a clean, professional palette designed to elevate the proj
 ## 🚀 Quick Start Guide
 
 ### 1. Prerequisites
-- Python 3.9+ (Tested on Python 3.10 – 3.14)
+- Python 3.10+ (integration environment tested with Python 3.11)
 - Virtual environment recommended
 
 ### 2. Install Dependencies
@@ -75,7 +75,7 @@ frontend/
 ├── components/
 │   ├── __init__.py
 │   ├── navbar.py             # Top hero banner and live connectivity indicator
-│   ├── metrics_cards.py      # Summary KPI cards (Total, Fresh, Moderate, Spoiled)
+│   ├── metrics_cards.py      # Summary KPI cards (Total Scans, Fresh, Freshness Rate, Spoiled)
 │   ├── charts.py             # Plotly gauges, horizontal probability bars, donuts, timeline
 │   ├── recommendations.py    # Science-backed food storage actions per category & status
 │   └── modals.py             # Empty states, disclaimer alerts, offline guides
@@ -106,27 +106,25 @@ The frontend communicates with Member 3's backend via standard REST endpoints:
 - **Endpoint**: `POST /predict`
 - **Request Type**: `multipart/form-data`
   - `file`: Raw image bytes (`.jpg`, `.png`, `.webp`)
-  - `category`: `"Fruits"` | `"Vegetables"` | `"Meat"` | `"Dairy"`
+  - `category`: `"Fruits"` | `"Vegetables"`
   - `temperature_celsius`: Optional float (e.g., `4.0`)
   - `storage_condition`: Optional string (`"Refrigerated"`, `"Room Temperature"`, etc.)
   - `storage_duration_days`: Optional float
 - **Response**:
 ```json
 {
+  "success": true,
+  "category": "Fruits",
   "predicted_class": "Fresh",
   "confidence": 0.9412,
   "probabilities": {
     "Fresh": 0.9412,
-    "Moderate": 0.0450,
-    "Spoiled": 0.0138
+    "Spoiled": 0.0588
   },
-  "category": "Fruits",
   "metadata": {
-    "category": "Fruits",
     "temperature_celsius": 4.0,
     "storage_condition": "Refrigerated",
-    "storage_duration_days": 2.0,
-    "metadata_supplied": true
+    "storage_duration_days": 2.0
   }
 }
 ```

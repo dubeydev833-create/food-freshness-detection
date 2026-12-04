@@ -39,13 +39,8 @@ from frontend.config import (
 # ============================================================================
 def test_config_constants():
     """Verify supported categories and freshness classes match project contract."""
-    assert "Fruits" in SUPPORTED_CATEGORIES
-    assert "Vegetables" in SUPPORTED_CATEGORIES
-    assert "Meat" in SUPPORTED_CATEGORIES
-    assert "Dairy" in SUPPORTED_CATEGORIES
-    assert len(SUPPORTED_CATEGORIES) == 4
-
-    assert FRESHNESS_CLASSES == ("Fresh", "Moderate", "Spoiled")
+    assert SUPPORTED_CATEGORIES == ["Fruits", "Vegetables"]
+    assert FRESHNESS_CLASSES == ("Fresh", "Spoiled")
 
     # Colors must be mapped for each class
     for cls in FRESHNESS_CLASSES:
@@ -118,7 +113,7 @@ def test_api_client_predict_standard_contract(mock_post):
     mock_resp.json.return_value = {
         "predicted_class": "Fresh",
         "confidence": 0.9412,
-        "probabilities": {"Fresh": 0.9412, "Moderate": 0.0450, "Spoiled": 0.0138},
+        "probabilities": {"Fresh": 0.9412, "Spoiled": 0.0588},
         "category": "Fruits",
         "metadata": {"temperature_celsius": 4.0},
     }
@@ -148,9 +143,9 @@ def test_api_client_predict_nested_backward_compatibility(mock_post):
     mock_resp.headers = {"content-type": "application/json"}
     mock_resp.json.return_value = {
         "prediction": {
-            "predicted_class": "Moderate",
+            "predicted_class": "Spoiled",
             "confidence": 0.82,
-            "probabilities": {"Fresh": 0.10, "Moderate": 0.82, "Spoiled": 0.08},
+            "probabilities": {"Fresh": 0.18, "Spoiled": 0.82},
             "category": "Vegetables",
         }
     }
@@ -163,7 +158,7 @@ def test_api_client_predict_nested_backward_compatibility(mock_post):
         category="Vegetables",
     )
 
-    assert result["predicted_class"] == "Moderate"
+    assert result["predicted_class"] == "Spoiled"
     assert result["confidence"] == 0.82
     assert result["category"] == "Vegetables"
 
@@ -202,17 +197,17 @@ def test_mock_client_behavior():
     prediction = mock_client.predict(
         image_bytes=b"dummy",
         filename="sample.jpg",
-        category="Dairy",
+        category="Fruits",
         temperature_celsius=3.5,
     )
     assert prediction["predicted_class"] in FRESHNESS_CLASSES
     assert prediction["_is_mock"] is True
-    assert prediction["category"] == "Dairy"
+    assert prediction["category"] == "Fruits"
 
     # History should have received new prediction at index 0
     updated_history = mock_client.get_history()
     assert len(updated_history) == len(history) + 1
-    assert updated_history[0]["category"] == "Dairy"
+    assert updated_history[0]["category"] == "Fruits"
 
     # Clear history
     clear_res = mock_client.clear_history()
@@ -233,11 +228,11 @@ def test_create_confidence_gauge():
 
 def test_create_probability_bar_chart():
     """Test horizontal probability bar chart."""
-    probs = {"Fresh": 0.90, "Moderate": 0.08, "Spoiled": 0.02}
+    probs = {"Fresh": 0.90, "Spoiled": 0.10}
     fig = create_probability_bar_chart(probs)
     assert isinstance(fig, go.Figure)
     assert fig.data[0].type == "bar"
-    assert len(fig.data[0].x) == 3
+    assert len(fig.data[0].x) == 2
 
 
 def test_create_category_distribution_chart():
@@ -245,7 +240,7 @@ def test_create_category_distribution_chart():
     # With data
     history = [
         {"category": "Fruits", "predicted_class": "Fresh"},
-        {"category": "Vegetables", "predicted_class": "Moderate"},
+        {"category": "Vegetables", "predicted_class": "Spoiled"},
         {"category": "Fruits", "predicted_class": "Fresh"},
     ]
     fig = create_category_distribution_chart(history)
@@ -259,8 +254,8 @@ def test_create_category_distribution_chart():
 def test_create_freshness_donut_chart():
     """Test donut chart for freshness classes."""
     history = [
-        {"category": "Meat", "predicted_class": "Fresh"},
-        {"category": "Meat", "predicted_class": "Spoiled"},
+        {"category": "Fruits", "predicted_class": "Fresh"},
+        {"category": "Fruits", "predicted_class": "Spoiled"},
     ]
     fig = create_freshness_donut_chart(history)
     assert isinstance(fig, go.Figure)
@@ -274,7 +269,7 @@ def test_create_timeline_chart():
     """Test timeline scatter chart."""
     history = [
         {"timestamp": "2026-11-23T10:00:00Z", "category": "Fruits", "predicted_class": "Fresh", "confidence": 0.95},
-        {"timestamp": "2026-11-23T11:00:00Z", "category": "Dairy", "predicted_class": "Moderate", "confidence": 0.80},
+        {"timestamp": "2026-11-23T11:00:00Z", "category": "Vegetables", "predicted_class": "Spoiled", "confidence": 0.80},
     ]
     fig = create_timeline_chart(history)
     assert isinstance(fig, go.Figure)
@@ -284,18 +279,39 @@ def test_create_timeline_chart():
 # 5. RECOMMENDATIONS TESTS
 # ============================================================================
 def test_storage_recommendations():
-    """Verify category-specific recommendations and temperature alerts."""
-    # Fresh Fruit
-    res_fruit = get_storage_recommendations("Fruits", "Fresh", temperature_celsius=3.0)
+    """Verify binary produce recommendations and temperature alerts."""
+    res_fruit = get_storage_recommendations(
+        "Fruits", "Fresh", temperature_celsius=3.0
+    )
     assert res_fruit["category"] == "Fruits"
-    assert len(res_fruit["action_items"]) > 0
+    assert res_fruit["predicted_class"] == "Fresh"
+    assert len(res_fruit["action_items"]) == 4
     assert res_fruit["temperature_alert"] is None
 
-    # Meat in Danger Zone temperature
-    res_meat = get_storage_recommendations("Meat", "Fresh", temperature_celsius=15.0)
-    assert res_meat["temperature_alert"] is not None
-    assert "Danger Zone" in res_meat["temperature_alert"]
+    # A Fresh prediction above 25?C should trigger an advisory.
+    res_warm = get_storage_recommendations(
+        "Vegetables", "Fresh", temperature_celsius=26.0
+    )
+    assert res_warm["temperature_alert"] is not None
+    assert "26.0" in res_warm["temperature_alert"]
+    assert "does not guarantee food safety" in res_warm["temperature_alert"]
 
-    # Spoiled item advice
-    res_spoiled = get_storage_recommendations("Vegetables", "Spoiled")
-    assert any("DO NOT CONSUME" in item for item in res_spoiled["action_items"])
+    # Exactly 25?C does not cross the configured alert threshold.
+    res_threshold = get_storage_recommendations(
+        "Fruits", "Fresh", temperature_celsius=25.0
+    )
+    assert res_threshold["temperature_alert"] is None
+
+    # Spoiled produce receives appropriate advice, not a Fresh alert.
+    res_spoiled = get_storage_recommendations(
+        "Vegetables", "Spoiled", temperature_celsius=30.0
+    )
+    assert any(
+        "Do not consume" in item for item in res_spoiled["action_items"]
+    )
+    assert res_spoiled["temperature_alert"] is None
+
+    # Unsupported categories receive a generic fallback.
+    res_unknown = get_storage_recommendations("Unknown", "Fresh")
+    assert len(res_unknown["action_items"]) == 1
+    assert "No tailored recommendations" in res_unknown["action_items"][0]

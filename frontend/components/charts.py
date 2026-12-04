@@ -48,7 +48,7 @@ def create_confidence_gauge(confidence: float, predicted_class: str) -> go.Figur
 
 
 def create_probability_bar_chart(probabilities: Dict[str, float]) -> go.Figure:
-    """Create a horizontal bar chart displaying prediction probabilities for all 3 classes."""
+    """Create a horizontal bar chart displaying Fresh and Spoiled probabilities."""
     classes = list(FRESHNESS_CLASSES)
     # Extract values, ensure float format
     values = [round(float(probabilities.get(cls, 0.0)) * 100, 1) for cls in classes]
@@ -137,7 +137,7 @@ def create_category_distribution_chart(history: List[Dict[str, Any]]) -> go.Figu
 
 
 def create_freshness_donut_chart(history: List[Dict[str, Any]]) -> go.Figure:
-    """Create a donut chart showing proportions of Fresh, Moderate, and Spoiled items."""
+    """Create a donut chart showing proportions of Fresh and Spoiled predictions."""
     if not history:
         fig = go.Figure()
         fig.update_layout(

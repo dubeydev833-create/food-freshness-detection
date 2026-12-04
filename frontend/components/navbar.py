@@ -1,25 +1,30 @@
-"""Header and Navigation Components for FreshCheck AI."""
+﻿"""Branding and connectivity components for FreshCheck AI."""
 
-from typing import Any, Dict, Optional
+from html import escape
+from typing import Any, Dict
+
 import streamlit as st
 
-from frontend.config import APP_NAME, APP_SUBTITLE
+from frontend.config import APP_NAME
 
 
 def render_hero_header() -> None:
-    """Render top hero branding banner."""
+    """Render the premium FreshCheck AI hero banner."""
     st.markdown(
-        f"""
+        """
         <div class="fc-hero">
-            <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;">
+            <div class="fc-hero-content">
+                <div class="fc-brand-mark">✦</div>
                 <div>
-                    <h1>🥗 {APP_NAME}</h1>
-                    <p>{APP_SUBTITLE}</p>
+                    <h1>
+                        FreshCheck
+                        <span class="fc-brand-ai">AI</span>
+                    </h1>
+                    <p>Smart Food Freshness Detection Platform</p>
                 </div>
-                <div style="text-align: right; font-size: 0.85rem; color: #A7F3D0; font-weight: 500;">
-                    <span>🎓 College Mini Project · Four-Member Team</span><br/>
-                    <span style="color: #FFFFFF; font-weight: 600;">Member 4 — Frontend & UI/UX</span>
-                </div>
+            </div>
+            <div class="fc-hero-tagline">
+                Intelligent insights for fresher choices
             </div>
         </div>
         """,
@@ -28,35 +33,26 @@ def render_hero_header() -> None:
 
 
 def render_connectivity_badge(conn_status: Dict[str, Any]) -> None:
-    """Render subtle live backend status pill.
-
-    Args:
-        conn_status: Dictionary from api_client.check_health() or session status.
-    """
+    """Render the backend connection status indicator."""
     status = conn_status.get("status", "unknown")
     latency = conn_status.get("latency_ms", 0.0)
-    url = conn_status.get("url", "")
-    is_mock = conn_status.get("_is_mock", False)
+    url = escape(str(conn_status.get("url", "")), quote=True)
 
     if status == "healthy":
         html = f"""
-        <div class="fc-conn-pill fc-conn-online" title="Connected to {url}">
+        <div class="fc-conn-pill fc-conn-online"
+             title="Connected to {url}">
             <div class="fc-conn-dot fc-dot-online"></div>
-            <span>FastAPI Backend Online · {latency}ms</span>
-        </div>
-        """
-    elif is_mock:
-        html = """
-        <div class="fc-conn-pill" style="background: #FEF3C7; color: #92400E; border: 1px solid #FDE68A;" title="Isolated UI Dev Mode">
-            <div class="fc-conn-dot" style="background-color: #F59E0B;"></div>
-            <span>⚠️ UI Mock Mode (Backend Offline)</span>
+            <span>Service Operational · {latency}ms</span>
         </div>
         """
     else:
         html = f"""
-        <div class="fc-conn-pill fc-conn-offline" title="Unreachable at {url}">
+        <div class="fc-conn-pill fc-conn-offline"
+             title="Service unavailable at {url}">
             <div class="fc-conn-dot fc-dot-offline"></div>
-            <span>Backend Offline · Not Connected</span>
+            <span>Service Temporarily Unavailable</span>
         </div>
         """
+
     st.markdown(html, unsafe_allow_html=True)

@@ -1,4 +1,4 @@
-"""Image preprocessing pipeline for FreshCheck AI.
+﻿"""Image preprocessing pipeline for FreshCheck AI.
 
 Handles image loading, format validation, corruption checking, resizing,
 color normalization, and tensor batch preparation for deep learning inference.
@@ -26,7 +26,7 @@ SUPPORTED_FORMATS = frozenset({"JPEG", "JPG", "PNG", "WEBP"})
 SUPPORTED_EXTENSIONS = frozenset({".jpg", ".jpeg", ".png", ".webp"})
 
 # Safety thresholds
-MAX_FILE_SIZE_BYTES = 20 * 1024 * 1024  # 20 MB
+MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024  # 10 MB
 MAX_IMAGE_DIMENSION = 8192  # 8192 pixels in either axis
 DEFAULT_TARGET_SIZE: Tuple[int, int] = (224, 224)
 
