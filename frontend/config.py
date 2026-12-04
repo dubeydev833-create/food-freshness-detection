@@ -11,7 +11,7 @@ APP_ICON = "🥗"
 
 # Backend Configuration
 DEFAULT_BACKEND_URL = os.getenv("BACKEND_URL", "http://localhost:8000").rstrip("/")
-REQUEST_TIMEOUT_SECONDS = 15
+REQUEST_TIMEOUT_SECONDS = 60
 
 # API Endpoints
 API_HEALTH_ENDPOINT = "/health"
@@ -94,3 +94,4 @@ FOOD_SAFETY_DISCLAIMER = (
     "Confidence scores reflect visual machine learning model certainty, NOT food safety probability. "
     "Always inspect smell, texture, storage history, and expiration dates before consuming food."
 )
+
